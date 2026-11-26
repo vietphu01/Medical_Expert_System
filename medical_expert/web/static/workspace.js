@@ -75,9 +75,28 @@ const METRIC_LABELS = {
     recall: "Recall (%)",
 };
 
+const VALID_VIEWS = ["home", "knowledge", "workspace", "models", "experts", "history"];
+const DATASET_VIEWS = new Set(["workspace", "models"]);
+const VIEW_TITLES = {
+    home: "Trang chủ",
+    knowledge: "Kiến thức",
+    workspace: "Suy luận",
+    models: "Thực nghiệm",
+    experts: "Chuyên gia & lịch",
+    history: "Lịch sử",
+};
+const VIEW_HEADING_IDS = {
+    home: "homeTitle",
+    knowledge: "knowledgeTitle",
+    workspace: "workspaceTitle",
+    models: "modelsTitle",
+    experts: "expertsTitle",
+    history: "historyTitle",
+};
+
 let diseases = {};
 let currentDisease = "heart";
-let currentView = "workspace";
+let currentView = "home";
 let showAllViews = false;
 let selection = 0;
 let inputRevision = 0;
@@ -87,6 +106,7 @@ let currentModelData = null;
 let currentChartMetric = "f1";
 let currentTreeFilter = "all";
 let activePresetId = null;
+let pendingSamplePresetId = null;
 let liveAutoRun = false;
 let liveDebounceTimer = null;
 let toastTimer = null;
@@ -383,26 +403,84 @@ function initCopyCommands() {
 }
 
 /* ===== View Navigation with Safe Same-Document Transitions ===== */
+const VIEW_POPOVERS = {
+    workspace: ["presetPickerPopover", "inputInfoPopover", "supportScoreInfo"],
+    models: ["modelsInfoPopover", "treeInfoPopover"],
+    history: ["historyInfoPopover"],
+};
+
+function normalizeView(view) {
+    return VALID_VIEWS.includes(view) ? view : "home";
+}
+
+function resolveHashTarget(rawHash) {
+    const cleaned = String(rawHash || "").replace(/^#/, "");
+    if (!cleaned) return {view: "home", anchorId: null};
+    if (cleaned === "mainContent") return {view: null, anchorId: "mainContent"};
+    if (VALID_VIEWS.includes(cleaned)) return {view: cleaned, anchorId: null};
+    const targetEl = byId(cleaned);
+    const owningView = targetEl?.closest?.(".view-section")?.dataset?.view;
+    if (owningView && VALID_VIEWS.includes(owningView)) {
+        return {view: owningView, anchorId: cleaned};
+    }
+    return {view: "home", anchorId: null};
+}
+
+function focusMainContent() {
+    const headingId = showAllViews ? VIEW_HEADING_IDS.home : VIEW_HEADING_IDS[currentView];
+    const target = byId(headingId) || byId("mainContent");
+    target?.focus?.({preventScroll: false});
+}
+
+function closeViewPopovers(targetView, allMode) {
+    if (allMode) return;
+    for (const [ownerView, ids] of Object.entries(VIEW_POPOVERS)) {
+        if (ownerView !== targetView) {
+            for (const id of ids) hidePopoverElement(byId(id));
+        }
+    }
+}
+
 function applyViewLayout(view, allMode) {
-    currentView = view;
-    showAllViews = allMode;
+    const targetView = normalizeView(view);
+    currentView = targetView;
+    showAllViews = Boolean(allMode);
+    closeViewPopovers(targetView, showAllViews);
+    if (!showAllViews && targetView !== "workspace") {
+        pendingSamplePresetId = null;
+    }
     const sections = document.querySelectorAll?.(".view-section") || [];
     for (const sec of sections) {
-        const secView = sec.dataset.view;
-        sec.hidden = !allMode && secView !== view;
-        sec.classList.toggle("is-single", !allMode && secView === view);
+        const secView = sec.dataset?.view;
+        sec.hidden = !showAllViews && secView !== targetView;
+        sec.classList?.toggle("is-single", !showAllViews && secView === targetView);
+    }
+    const datasetContext = byId("datasetContext");
+    if (datasetContext) {
+        datasetContext.hidden = !showAllViews && !DATASET_VIEWS.has(targetView);
     }
     for (const link of document.querySelectorAll?.("[data-view-link]") || []) {
-        if (link.closest?.(".view-nav")) {
-            if (!allMode && link.dataset.viewLink === view) {
+        const nav = link.closest?.(".view-nav");
+        if (nav) {
+            if (!showAllViews && link.dataset?.viewLink === targetView) {
                 link.setAttribute("aria-current", "page");
+                if (typeof nav.scrollWidth === "number" && nav.scrollWidth > nav.clientWidth) {
+                    const left = (link.offsetLeft || 0) - 8;
+                    const right = left + (link.offsetWidth || 0) + 16;
+                    if (left < nav.scrollLeft) nav.scrollLeft = Math.max(0, left);
+                    else if (right > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = right - nav.clientWidth;
+                }
             } else {
                 link.removeAttribute("aria-current");
             }
         }
     }
     const allBtn = byId("viewAllToggle");
-    if (allBtn) allBtn.setAttribute("aria-pressed", String(allMode));
+    if (allBtn) allBtn.setAttribute("aria-pressed", String(showAllViews));
+    if (typeof document !== "undefined") {
+        const pageLabel = showAllViews ? "Toàn trang" : (VIEW_TITLES[targetView] || "Trang chủ");
+        document.title = pageLabel + " · Hệ chuyên gia y khoa";
+    }
 }
 
 function runViewTransition(host, update, onDone) {
@@ -418,21 +496,52 @@ function runViewTransition(host, update, onDone) {
     onDone?.();
 }
 
-function switchView(view, {allMode = false, focusHeading = false} = {}) {
-    const update = () => applyViewLayout(view, allMode);
+function switchView(view, {allMode = false, focusHeading = false, updateHash = true} = {}) {
+    const targetView = normalizeView(view);
+    const update = () => {
+        applyViewLayout(targetView, allMode);
+        if (!allMode && typeof window !== "undefined") {
+            window.scrollTo?.(0, 0);
+        }
+    };
     const focusTarget = () => {
         if (!focusHeading) return;
-        const map = {workspace: "workspaceTitle", models: "modelsTitle", history: "historyTitle"};
-        byId(map[view])?.focus?.({preventScroll: false});
+        byId(VIEW_HEADING_IDS[targetView])?.focus?.({preventScroll: !allMode});
     };
 
     runViewTransition(document, update, focusTarget);
-    if (typeof window !== "undefined" && !allMode && window.history?.replaceState) {
-        window.history.replaceState(null, "", "#" + view);
+    if (updateHash && typeof window !== "undefined" && !allMode) {
+        const nextHash = "#" + targetView;
+        if (window.location?.hash !== nextHash) {
+            if (window.history?.pushState) {
+                window.history.pushState({view: targetView}, "", nextHash);
+            } else if (window.history?.replaceState) {
+                window.history.replaceState(null, "", nextHash);
+            }
+        }
+    }
+}
+
+function syncFromHash() {
+    const rawHash = typeof window !== "undefined" ? (window.location?.hash || "") : "";
+    const resolved = resolveHashTarget(rawHash);
+    if (resolved.view === null) {
+        focusMainContent();
+        return;
+    }
+    applyViewLayout(resolved.view, false);
+    if (resolved.anchorId) {
+        byId(resolved.anchorId)?.scrollIntoView?.({block: "start"});
+    } else if (typeof window !== "undefined") {
+        window.scrollTo?.(0, 0);
     }
 }
 
 function initNavigation() {
+    byId("skipToMain")?.addEventListener("click", event => {
+        event.preventDefault();
+        focusMainContent();
+    });
     for (const link of document.querySelectorAll?.("[data-view-link]") || []) {
         link.addEventListener("click", event => {
             event.preventDefault();
@@ -440,17 +549,16 @@ function initNavigation() {
         });
     }
     byId("viewAllToggle")?.addEventListener("click", () => {
-        switchView(currentView, {allMode: !showAllViews});
+        switchView(currentView, {allMode: !showAllViews, updateHash: false});
     });
     byId("activeModelPill")?.addEventListener("click", () => {
         switchView("models", {allMode: false, focusHeading: true});
     });
-    const hash = typeof window !== "undefined" ? window.location.hash.replace("#", "") : "";
-    if (["workspace", "models", "history"].includes(hash)) {
-        applyViewLayout(hash, false);
-    } else {
-        applyViewLayout("workspace", false);
+    if (typeof window !== "undefined") {
+        window.addEventListener?.("hashchange", syncFromHash);
+        window.addEventListener?.("popstate", syncFromHash);
     }
+    syncFromHash();
 }
 
 /* ===== Fact Curves and Form Labels ===== */
@@ -638,23 +746,49 @@ function updatePresetHighlight(id) {
     }
 }
 
-function applyPreset(preset) {
-    if (!diseases[preset.disease]) return;
+function loadSamplePreset(presetId = "c5", {autoRun = false, exitAllMode = false} = {}) {
+    const preset = DEMO_PRESETS.find(item => item.id === presetId) || DEMO_PRESETS[0];
+    if (!preset) return false;
+    const shouldSwitch = (exitAllMode && showAllViews) || (!showAllViews && currentView !== "workspace");
+    if (!diseases[preset.disease]) {
+        pendingSamplePresetId = preset.id;
+        if (shouldSwitch) {
+            switchView("workspace", {allMode: false, focusHeading: true});
+        } else if (showAllViews) {
+            byId("workspaceTitle")?.focus?.({preventScroll: false});
+        }
+        return false;
+    }
+    pendingSamplePresetId = null;
     cancelPendingDiagnosis();
     hidePopoverElement(byId("presetPickerPopover"));
     if (preset.disease !== currentDisease) {
         selectDisease(preset.disease, {transition: false});
     }
-    if (!showAllViews && currentView !== "workspace") {
-        switchView("workspace");
+    if (shouldSwitch) {
+        switchView("workspace", {allMode: false, focusHeading: !autoRun});
+    } else if (showAllViews && !autoRun) {
+        byId("workspaceTitle")?.focus?.({preventScroll: false});
     }
     whyExpanded = false;
     const techDetails = byId("techDetails");
     if (techDetails) techDetails.open = false;
     fillFormInputs(preset.inputs);
     updatePresetHighlight(preset.id);
-    markResultStale();
-    byId("diagnosisForm")?.requestSubmit?.();
+    if (autoRun) {
+        markResultStale();
+        byId("diagnosisForm")?.requestSubmit?.();
+    } else {
+        clearResult();
+        replayWaitingPulse();
+        showToast("Đã nạp Ca " + Number(preset.num) + " (" + preset.diseaseLabel + ") — sẵn sàng chạy suy luận.");
+    }
+    return true;
+}
+
+function applyPreset(preset) {
+    if (!preset) return;
+    loadSamplePreset(preset.id, {autoRun: true});
 }
 
 function fillFormInputs(values) {
@@ -747,6 +881,13 @@ async function start() {
     initChartMetricSwitcher();
     initTreeControls();
 
+    byId("homeDemoBtn")?.addEventListener("click", () => {
+        loadSamplePreset("c5", {autoRun: false, exitAllMode: true});
+    });
+    byId("knowledgeDemoBtn")?.addEventListener("click", () => {
+        loadSamplePreset("c5", {autoRun: false, exitAllMode: true});
+    });
+
     byId("refreshHistoryBtn")?.addEventListener("click", () => {
         loadHistory();
         showToast("Đã làm mới lịch sử từ SQLite.");
@@ -786,7 +927,7 @@ async function start() {
     });
 
     document.addEventListener("keydown", event => {
-        if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && currentView === "workspace") {
+        if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && (currentView === "workspace" || showAllViews)) {
             const form = byId("diagnosisForm");
             if (form && !form.inert) {
                 event.preventDefault();
@@ -817,7 +958,13 @@ async function start() {
             tab.addEventListener("click", () => { if (key !== currentDisease) selectDisease(key); });
             tabs.append(tab);
         }
-        selectDisease(currentDisease, {transition: false});
+        const initialDisease = pendingSamplePresetId
+            ? (DEMO_PRESETS.find(item => item.id === pendingSamplePresetId)?.disease || currentDisease)
+            : currentDisease;
+        selectDisease(initialDisease, {transition: false});
+        if (pendingSamplePresetId) {
+            loadSamplePreset(pendingSamplePresetId, {autoRun: false});
+        }
     } catch {
         byId("diagnosisForm").textContent = "Chưa tải được biểu mẫu. Hãy tải lại trang để thử lại.";
         byId("modelStatus").textContent = "Chưa tải được thông tin bộ dữ liệu.";

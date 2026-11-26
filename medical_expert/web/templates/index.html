@@ -12,14 +12,15 @@
             }
         } catch {}
     </script>
-    <title>Bàn suy luận · Hệ chuyên gia y khoa</title>
+    <title>Trang chủ · Hệ chuyên gia y khoa</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='workspace.css') }}">
     <script defer src="{{ url_for('static', filename='workspace.js') }}"></script>
 </head>
 <body>
+<a href="#mainContent" id="skipToMain" class="skip-link visually-hidden">Bỏ qua đến nội dung chính</a>
 <header class="masthead">
     <div class="wrap mast-inner">
-        <a class="brand" href="#workspace" data-view-link="workspace">
+        <a class="brand" href="#home" data-view-link="home">
             <span class="brand-mark" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
                     <path d="M12 5v14M5 12h14"/>
@@ -32,8 +33,11 @@
         </a>
 
         <nav class="view-nav" aria-label="Các khu vực chính">
-            <a href="#workspace" data-view-link="workspace" aria-current="page">Suy luận</a>
-            <a href="#models" data-view-link="models">Mô hình CV <span class="nav-count" id="modelCountBadge" hidden></span></a>
+            <a href="#home" data-view-link="home" aria-current="page">Trang chủ</a>
+            <a href="#knowledge" data-view-link="knowledge">Kiến thức</a>
+            <a href="#workspace" data-view-link="workspace">Suy luận</a>
+            <a href="#models" data-view-link="models">Thực nghiệm <span class="nav-count" id="modelCountBadge" hidden></span></a>
+            <a href="#experts" data-view-link="experts">Chuyên gia &amp; lịch</a>
             <a href="#history" data-view-link="history">Lịch sử <span class="nav-count" id="historyCountBadge" hidden></span></a>
             <button type="button" class="nav-all-btn" id="viewAllToggle" aria-pressed="false">Xem toàn trang</button>
         </nav>
@@ -76,8 +80,8 @@
             <dd><code>C_rule = 1 − Π(1 − c_i)</code> cho các luật cùng đích, sau đó gộp ML đúng một lần: <code>C_new = C_rule + p × (1 − C_rule)</code>. Nếu không có luật đích khớp, <code>C_new = p</code>.</dd>
         </div>
         <div>
-            <dt>Ngưỡng cắt hóa mờ &amp; phân lớp</dt>
-            <dd>Fact mờ được xem là <strong>Đúng</strong> khi mức liên thuộc <code>μ &gt; 50%</code> (đúng biên <code>50%</code> là <strong>Sai</strong>). Nhãn dự đoán là <code>1</code> khi điểm hỗ trợ <code>≥ 50%</code>.</dd>
+            <dt>Hóa mờ liên tục &amp; ngưỡng phân lớp</dt>
+            <dd>Hệ luật hiện hành kích hoạt khi mức khớp tiền đề <code>α = min(μ_i) &gt; 0</code> và tính <code>CF = CF gốc × α</code> (các kết quả holdout đã khóa ở V1 dùng ngưỡng boolean <code>μ &gt; 50%</code>). Nhãn dự đoán là <code>1</code> khi điểm hỗ trợ <code>≥ 50%</code>.</dd>
         </div>
         <div>
             <dt>Xử lý chỉ số chưa biết (<code>null</code>)</dt>
@@ -90,25 +94,279 @@
     </dl>
 </div>
 
-<main class="wrap">
-    <section class="hero-strip" aria-labelledby="workspaceTitle">
-        <div class="hero-copy">
-            <h1 id="workspaceTitle">Bàn suy luận kết hợp ML &amp; Hệ luật</h1>
+<main id="mainContent" class="wrap" tabindex="-1">
+    <section id="home" class="view-section is-single" data-view="home" aria-labelledby="homeTitle">
+        <div class="panel home-hero">
+            <div class="home-hero-grid">
+                <div class="home-hero-copy">
+                    <span class="kicker">Sản phẩm học tập · Flask · SQLite · NumPy</span>
+                    <h1 id="homeTitle" tabindex="-1">Diễn giải chỉ số khám bệnh minh bạch bằng ML và Hệ luật mờ</h1>
+                    <p class="home-lead">Dành cho người đã có một số chỉ số trên phiếu khám muốn xem cách mô hình học máy tự viết kết hợp với hệ luật mờ giải thích từng bước suy luận, đối chiếu kết quả thực nghiệm trên dữ liệu nghiên cứu hoặc thử đặt lịch trao đổi mẫu.</p>
+                    <div class="home-cta-row">
+                        <button type="button" id="homeDemoBtn" class="cta-primary">
+                            <span>Xem ca minh họa</span>
+                            <span aria-hidden="true">→</span>
+                        </button>
+                        <a href="#experts" id="homeExpertsBtn" class="cta-secondary" data-view-link="experts">
+                            <span>Xem lịch chuyên gia</span>
+                        </a>
+                    </div>
+                </div>
+
+                <aside class="home-scope-card" aria-label="Lưu ý phạm vi học tập và dữ liệu demo">
+                    <div class="demo-disclaimer">
+                        <span class="disclaimer-badge">Sản phẩm học tập · Dữ liệu demo</span>
+                        <p><strong>Không phải tư vấn hay chẩn đoán y khoa lâm sàng.</strong> Điểm phần trăm chỉ là điểm hỗ trợ lớp dương theo nhãn bộ dữ liệu nghiên cứu, chưa được hiệu chỉnh thành xác suất mắc bệnh thực tế.</p>
+                        <p><strong>Danh sách chuyên gia và khung giờ lịch hẹn là dữ liệu demo</strong> phục vụ minh họa luồng đặt lịch cục bộ bằng SQLite, không kết nối bệnh viện hay phòng khám thật.</p>
+                    </div>
+                    <ol class="home-steps" aria-label="Ba bước sử dụng nhanh">
+                        <li><strong>Đọc tên phép đo:</strong> đối chiếu tên chỉ số và đơn vị trên phiếu khám tại mục Kiến thức.</li>
+                        <li><strong>Chạy suy luận:</strong> nạp ca minh họa hoặc nhập 4 nhóm bệnh, xem trace ML và luật khớp.</li>
+                        <li><strong>Đối chiếu &amp; hẹn mẫu:</strong> kiểm tra bảng 5-fold CV hoặc thử đặt lịch trao đổi demo.</li>
+                    </ol>
+                </aside>
+            </div>
         </div>
-        <div class="hero-telemetry" aria-live="polite">
-            <button type="button" class="telemetry-pill" id="activeModelPill">
-                <span class="telemetry-dot" aria-hidden="true"></span>
-                <span>
-                    <small>Mô hình đang chạy</small>
-                    <strong id="activeModelBrief">Đang tải…</strong>
-                </span>
-            </button>
-        </div>
+
+        <section class="home-quick-section" aria-labelledby="homeQuickTitle">
+            <div class="home-quick-head">
+                <div>
+                    <span class="kicker">Lối tắt theo mục tiêu</span>
+                    <h2 id="homeQuickTitle">Khám phá bốn khu vực chính</h2>
+                </div>
+                <a href="#history" class="ghost-btn" data-view-link="history">Xem lịch sử suy luận</a>
+            </div>
+
+            <div class="home-quick-grid">
+                <article class="home-nav-card">
+                    <span class="home-card-kicker">01 · Tài liệu có nguồn</span>
+                    <h3><a href="#knowledge" class="card-link" data-view-link="knowledge">Kiến thức</a></h3>
+                    <p>Cách nhận biết tên phép đo trên phiếu khám (Cleveland, Pima OGTT, ILPD, CKD), ý nghĩa điểm hỗ trợ và giới hạn quần thể.</p>
+                </article>
+
+                <article class="home-nav-card">
+                    <span class="home-card-kicker">02 · 4 nhóm bệnh &amp; trace</span>
+                    <h3><a href="#workspace" class="card-link" data-view-link="workspace">Suy luận</a></h3>
+                    <p>Mở cả bốn biểu mẫu Tim mạch, Tiểu đường, Gan, Thận; hỗ trợ dữ kiện chưa biết (<code>null</code>), đường cong mờ và lưu SQLite.</p>
+                </article>
+
+                <article class="home-nav-card">
+                    <span class="home-card-kicker">03 · 5-fold CV &amp; đối chứng</span>
+                    <h3><a href="#models" class="card-link" data-view-link="models">Thực nghiệm</a></h3>
+                    <p>So sánh các mô hình ML tự viết trên 5-fold CV, cây quyết định ID3 và số liệu đánh giá có thể tái lập.</p>
+                </article>
+
+                <article class="home-nav-card">
+                    <span class="home-card-kicker">04 · Dữ liệu demo UTC+7</span>
+                    <h3><a href="#experts" class="card-link" data-view-link="experts">Chuyên gia &amp; lịch</a></h3>
+                    <p>Xem khu vực chuyên gia mẫu, khung giờ trao đổi theo giờ Việt Nam và chuẩn bị cho luồng đặt lịch trực tiếp.</p>
+                </article>
+            </div>
+        </section>
     </section>
 
-    <div id="diseaseTabs" class="dataset-grid" role="group" aria-label="Chọn nhóm bệnh"></div>
+    <section id="knowledge" class="panel wide view-section" data-view="knowledge" aria-labelledby="knowledgeTitle" hidden>
+        <header class="section-head knowledge-head">
+            <div>
+                <span class="kicker">Kiến thức tham chiếu · Có dẫn nguồn gốc</span>
+                <h2 id="knowledgeTitle" tabindex="-1">Nhận biết phép đo &amp; đọc điểm hỗ trợ</h2>
+            </div>
+            <p class="section-subtitle">Mỗi mô tả chỉ số và giới hạn quần thể bên dưới đều đối chiếu trực tiếp từ tài liệu bộ dữ liệu gốc.</p>
+        </header>
 
-    <section id="workspace" class="view-section" data-view="workspace" aria-label="Khu vực nhập liệu và kết quả suy luận">
+        <section id="knowledgeMeasurements" class="knowledge-block" aria-labelledby="knowledgeMeasurementsTitle">
+            <h3 id="knowledgeMeasurementsTitle" class="knowledge-subhead">1. Cách nhận biết tên phép đo trên phiếu khám</h3>
+            <div class="knowledge-grid">
+                <article class="knowledge-card">
+                    <header class="knowledge-card-head">
+                        <span class="dataset-pill">CLEVELAND · TIM MẠCH</span>
+                        <h4>UCI Heart Disease #45</h4>
+                    </header>
+                    <dl class="metric-def-list">
+                        <div>
+                            <dt><code>age</code> · Tuổi</dt>
+                            <dd>Tuổi tính theo năm (số nguyên).</dd>
+                        </div>
+                        <div>
+                            <dt><code>trestbps</code> → <code>bp</code> · Huyết áp lúc nghỉ</dt>
+                            <dd>Huyết áp lúc nghỉ khi nhập viện, đơn vị <strong>mmHg</strong>.</dd>
+                        </div>
+                        <div>
+                            <dt><code>chol</code> · Cholesterol toàn phần</dt>
+                            <dd>Cholesterol toàn phần huyết thanh, đơn vị <strong>mg/dL</strong>.</dd>
+                        </div>
+                        <div>
+                            <dt><code>thalach</code> · Nhịp tim tối đa khi gắng sức</dt>
+                            <dd>Nhịp tim cao nhất đạt được trong nghiệm pháp gắng sức; chỉ xuất hiện ở thí nghiệm mở rộng trong mục Thực nghiệm vì cần có kết quả nghiệm pháp mới nhập được.</dd>
+                        </div>
+                    </dl>
+                    <footer class="source-footer">
+                        <span>Nguồn:</span>
+                        <a href="https://archive.ics.uci.edu/dataset/45/heart+disease" target="_blank" rel="noopener noreferrer">UCI Heart Disease #45 (CC BY 4.0)</a>
+                    </footer>
+                </article>
+
+                <article class="knowledge-card">
+                    <header class="knowledge-card-head">
+                        <span class="dataset-pill">PIMA · TIỂU ĐƯỜNG</span>
+                        <h4>OpenML diabetes #37 &amp; Smith et al. (1988)</h4>
+                    </header>
+                    <dl class="metric-def-list">
+                        <div>
+                            <dt><code>plas</code> → <code>glucose</code> · Glucose hai giờ OGTT</dt>
+                            <dd><strong>Glucose huyết tương hai giờ trong nghiệm pháp dung nạp glucose đường uống (OGTT)</strong>. <span class="unverified-note">Đơn vị cột nguồn chưa được xác minh</span> trong hồ sơ OpenML #37 và bài báo gốc, nên hệ thống không gắn nhãn đơn vị cứng và không đặt ngưỡng luật phụ thuộc đơn vị cho cột này; tránh nhầm với đường huyết lúc đói.</dd>
+                        </div>
+                        <div>
+                            <dt><code>mass</code> → <code>bmi</code> · Chỉ số khối cơ thể</dt>
+                            <dd>Chỉ số khối cơ thể BMI, đơn vị <strong>kg/m²</strong>.</dd>
+                        </div>
+                        <div>
+                            <dt><code>age</code> · Tuổi</dt>
+                            <dd>Tuổi tính theo năm (nhóm nghiên cứu từ 21 tuổi trở lên).</dd>
+                        </div>
+                    </dl>
+                    <footer class="source-footer">
+                        <span>Nguồn:</span>
+                        <a href="https://www.openml.org/d/37" target="_blank" rel="noopener noreferrer">OpenML diabetes #37</a>
+                        <span aria-hidden="true">·</span>
+                        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2245318/" target="_blank" rel="noopener noreferrer">Smith và cộng sự (1988), PMC2245318</a>
+                    </footer>
+                </article>
+
+                <article class="knowledge-card">
+                    <header class="knowledge-card-head">
+                        <span class="dataset-pill">ILPD · GAN</span>
+                        <h4>UCI Indian Liver Patient Dataset #225</h4>
+                    </header>
+                    <dl class="metric-def-list">
+                        <div>
+                            <dt><code>TB</code> → <code>bilirubin</code> · Bilirubin toàn phần</dt>
+                            <dd>Bilirubin toàn phần trong huyết thanh (<span class="unverified-note">đơn vị cột nguồn chưa được xác minh</span> trên bảng biến UCI).</dd>
+                        </div>
+                        <div>
+                            <dt><code>ALB</code> → <code>albumin</code> · Albumin</dt>
+                            <dd>Chỉ số Albumin (<span class="unverified-note">đơn vị cột nguồn chưa được xác minh</span> trên bảng biến UCI).</dd>
+                        </div>
+                        <div>
+                            <dt><code>Age</code> → <code>age</code> · Tuổi</dt>
+                            <dd>Tuổi tính theo năm (nguồn mã hóa trên 89 thành 90). Nhóm Gan hiện chỉ chạy ML, chưa có luật đích.</dd>
+                        </div>
+                    </dl>
+                    <footer class="source-footer">
+                        <span>Nguồn:</span>
+                        <a href="https://archive.ics.uci.edu/dataset/225/ilpd+indian+liver+patient+dataset" target="_blank" rel="noopener noreferrer">UCI ILPD #225 (CC BY 4.0)</a>
+                    </footer>
+                </article>
+
+                <article class="knowledge-card">
+                    <header class="knowledge-card-head">
+                        <span class="dataset-pill">CKD · THẬN</span>
+                        <h4>UCI Chronic Kidney Disease #336</h4>
+                    </header>
+                    <dl class="metric-def-list">
+                        <div>
+                            <dt><code>sc</code> → <code>creatinine</code> · Creatinine huyết thanh</dt>
+                            <dd>Creatinine huyết thanh, đơn vị <strong>mg/dL</strong>.</dd>
+                        </div>
+                        <div>
+                            <dt><code>bp</code> · Huyết áp</dt>
+                            <dd>Huyết áp theo <strong>mmHg</strong>, nhưng <span class="unverified-note">chưa xác minh tâm thu hay tâm trương</span> trong tài liệu nguồn nên chỉ đưa vào mô hình ML, không dùng để viết luật.</dd>
+                        </div>
+                        <div>
+                            <dt><code>age</code> · Tuổi</dt>
+                            <dd>Tuổi tính theo năm. Nhóm Thận hiện chỉ chạy ML, chưa có luật đích.</dd>
+                        </div>
+                    </dl>
+                    <footer class="source-footer">
+                        <span>Nguồn:</span>
+                        <a href="https://archive.ics.uci.edu/dataset/336/chronic+kidney+disease" target="_blank" rel="noopener noreferrer">UCI Chronic Kidney Disease #336 (CC BY 4.0)</a>
+                    </footer>
+                </article>
+            </div>
+        </section>
+
+        <section id="knowledgeInterpretation" class="knowledge-block" aria-labelledby="knowledgeInterpretationTitle">
+            <h3 id="knowledgeInterpretationTitle" class="knowledge-subhead">2. Cách đọc điểm hỗ trợ và giới hạn quần thể</h3>
+            <div class="knowledge-grid">
+                <article class="knowledge-card">
+                    <h4>Điểm hỗ trợ 0–100% không phải xác suất chẩn đoán</h4>
+                    <p>Con số hiển thị là <strong>điểm hỗ trợ lớp dương chưa hiệu chỉnh</strong> theo nhãn của bộ dữ liệu nghiên cứu, không phải xác suất mắc bệnh lâm sàng và không thay thế thăm khám bác sĩ. Hệ thống gán nhãn dự đoán lớp <code>1</code> khi điểm kết hợp <code>≥ 50%</code>.</p>
+                    <footer class="source-footer">
+                        <span>Định nghĩa nhãn nguồn:</span>
+                        <a href="https://archive.ics.uci.edu/dataset/45/heart+disease" target="_blank" rel="noopener noreferrer">UCI #45</a>
+                        <span aria-hidden="true">·</span>
+                        <a href="https://www.openml.org/d/37" target="_blank" rel="noopener noreferrer">OpenML #37</a>
+                    </footer>
+                </article>
+
+                <article class="knowledge-card">
+                    <h4>Giá trị thiếu (<code>null</code>) tác động khác nhau lên ML và Hệ luật</h4>
+                    <p>Khi người dùng để trống hoặc bấm <strong>Chưa biết</strong> (gửi <code>null</code>), <strong>mô hình ML tự điền bằng trung vị học từ tập train</strong> để vẫn tính được điểm. Ngược lại, <strong>hệ luật giữ dữ kiện đó ở trạng thái Chưa biết</strong> và không suy đoán thay; mọi luật cần chỉ số thiếu sẽ không kích hoạt.</p>
+                    <footer class="source-footer">
+                        <span>Quy ước missing nguồn:</span>
+                        <a href="https://www.openml.org/d/37" target="_blank" rel="noopener noreferrer">OpenML #37</a>
+                        <span aria-hidden="true">·</span>
+                        <a href="https://archive.ics.uci.edu/dataset/336/chronic+kidney+disease" target="_blank" rel="noopener noreferrer">UCI CKD #336</a>
+                    </footer>
+                </article>
+
+                <article class="knowledge-card">
+                    <h4>Luật mờ liên tục hiện hành &amp; đối chiếu bản khóa V1</h4>
+                    <p>Ứng dụng hiện tính độ liên thuộc mờ liên tục cho từng tiền đề (<code>α = min(μ_i) &gt; 0</code>) và nhân tỷ lệ <strong><code>CF gốc × μ</code></strong> (ví dụ <code>CF gốc = 35%</code> ở Cleveland và Pima), rồi gộp một lần với ML theo <code>C_new = C_rule + p × (1 − C_rule)</code>. Lưu ý: bộ kết quả holdout đã khóa ở V1 (<code>T10</code>) dùng quy ước cắt boolean <strong><code>μ &gt; 50%</code></strong> trước khi mở rộng sang mờ liên tục.</p>
+                    <footer class="source-footer">
+                        <span>Tập dữ liệu áp dụng luật:</span>
+                        <a href="https://archive.ics.uci.edu/dataset/45/heart+disease" target="_blank" rel="noopener noreferrer">UCI Cleveland #45</a>
+                        <span aria-hidden="true">·</span>
+                        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2245318/" target="_blank" rel="noopener noreferrer">Smith et al. (1988)</a>
+                    </footer>
+                </article>
+
+                <article class="knowledge-card">
+                    <h4>Giới hạn quần thể nghiên cứu và cỡ mẫu nhỏ</h4>
+                    <p><strong>Quần thể Pima hẹp:</strong> OpenML #37 chỉ gồm <strong>768 phụ nữ gốc Pima từ 21 tuổi trở lên</strong> sống gần Phoenix, Arizona (614 train / 154 holdout), không đại diện cho dân số chung hay nam giới. Các bộ còn lại cũng có cỡ mẫu nhỏ (Cleveland 303 mẫu, CKD 400 mẫu, ILPD 570 mẫu sau khử trùng lặp), nên chỉ dùng cho mục đích học tập và đối chứng thuật toán.</p>
+                    <footer class="source-footer">
+                        <span>Hồ sơ nguồn:</span>
+                        <a href="https://archive.ics.uci.edu/dataset/45/heart+disease" target="_blank" rel="noopener noreferrer">UCI #45</a>
+                        <span aria-hidden="true">·</span>
+                        <a href="https://www.openml.org/d/37" target="_blank" rel="noopener noreferrer">OpenML #37</a>
+                        <span aria-hidden="true">·</span>
+                        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2245318/" target="_blank" rel="noopener noreferrer">PMC2245318</a>
+                        <span aria-hidden="true">·</span>
+                        <a href="https://archive.ics.uci.edu/dataset/225/ilpd+indian+liver+patient+dataset" target="_blank" rel="noopener noreferrer">UCI #225</a>
+                        <span aria-hidden="true">·</span>
+                        <a href="https://archive.ics.uci.edu/dataset/336/chronic+kidney+disease" target="_blank" rel="noopener noreferrer">UCI #336</a>
+                    </footer>
+                </article>
+            </div>
+        </section>
+
+        <footer class="section-actions">
+            <button type="button" id="knowledgeDemoBtn" class="cta-primary">Xem ca minh họa</button>
+            <a href="#workspace" class="ghost-btn" data-view-link="workspace">Mở bàn suy luận</a>
+            <a href="#experts" class="ghost-btn" data-view-link="experts">Xem lịch chuyên gia</a>
+        </footer>
+    </section>
+
+    <div id="datasetContext" class="dataset-context" hidden>
+        <section class="hero-strip" aria-labelledby="workspaceTitle">
+            <div class="hero-copy">
+                <h2 id="workspaceTitle" tabindex="-1">Bàn suy luận kết hợp ML &amp; Hệ luật</h2>
+            </div>
+            <div class="hero-telemetry" aria-live="polite">
+                <button type="button" class="telemetry-pill" id="activeModelPill">
+                    <span class="telemetry-dot" aria-hidden="true"></span>
+                    <span>
+                        <small>Mô hình đang chạy</small>
+                        <strong id="activeModelBrief">Đang tải…</strong>
+                    </span>
+                </button>
+            </div>
+        </section>
+
+        <div id="diseaseTabs" class="dataset-grid" role="group" aria-label="Chọn nhóm bệnh"></div>
+    </div>
+
+    <section id="workspace" class="view-section" data-view="workspace" aria-label="Khu vực nhập liệu và kết quả suy luận" hidden>
         <div class="preset-bar" aria-label="Ca minh họa">
             <div class="preset-summary">
                 <span class="preset-label">Ca minh họa</span>
@@ -136,7 +394,7 @@
                     <div>
                         <span class="kicker" id="groupName">Ca mẫu</span>
                         <div class="title-with-info">
-                            <h2 id="formTitle">Chỉ số đầu vào</h2>
+                            <h3 id="formTitle">Chỉ số đầu vào</h3>
                             <button type="button" class="info-btn" id="inputInfoBtn" popovertarget="inputInfoPopover" aria-label="Giải thích cách nhập chỉ số và dữ kiện chưa biết">
                                 <span aria-hidden="true">ⓘ</span>
                             </button>
@@ -157,7 +415,7 @@
                 <header class="panel-heading panel-heading-row">
                     <div>
                         <span class="kicker" id="outputDataset">Suy luận</span>
-                        <h2 id="outputTitle" tabindex="-1">Kết quả</h2>
+                        <h3 id="outputTitle" tabindex="-1">Kết quả</h3>
                     </div>
                 </header>
 
@@ -243,12 +501,12 @@
 
                     <div class="waiting-footer">
                         <div class="waiting-copy">
-                            <h3>Chạy suy luận để xem kết quả</h3>
+                            <h4>Chạy suy luận để xem kết quả</h4>
                             <p>Đồng hồ và các thanh trên chỉ minh họa bố cục, chưa phải điểm dự đoán.</p>
                         </div>
                         <div class="waiting-actions">
                             <button type="button" class="wait-primary-btn" id="waitRunBtn">Chạy ngay →</button>
-                            <button type="button" class="ghost-btn" id="waitDemoBtn">Thử Ca 5 (ML ≠ Luật)</button>
+                            <button type="button" class="ghost-btn" id="waitDemoBtn">Thử Ca 5 (Pima)</button>
                         </div>
                     </div>
                 </div>
@@ -273,15 +531,15 @@
                         <div class="trace-body">
                             <section id="fusionDetails" class="formula-detail" aria-label="Công thức phép gộp" hidden></section>
                             <div class="trace-block">
-                                <h3>Chỉ số đã gửi</h3>
+                                <h4>Chỉ số đã gửi</h4>
                                 <ul id="traceInputs" class="trace-inputs-list"></ul>
                             </div>
                             <div class="trace-block">
-                                <h3>Các bước hóa mờ &amp; dữ kiện</h3>
+                                <h4>Các bước hóa mờ &amp; dữ kiện</h4>
                                 <ul id="traceFacts" class="trace-facts-list"></ul>
                             </div>
                             <div class="trace-block">
-                                <h3>Mã luật đã khớp</h3>
+                                <h4>Mã luật đã khớp</h4>
                                 <ul id="traceRules" class="trace-rules-list"></ul>
                             </div>
                         </div>
@@ -291,12 +549,12 @@
         </div>
     </section>
 
-    <section id="models" class="panel wide view-section" data-view="models" aria-labelledby="modelsTitle">
+    <section id="models" class="panel wide view-section" data-view="models" aria-labelledby="modelsTitle" hidden>
         <header class="section-head">
             <div>
                 <span class="kicker" id="modelDataset">Thực nghiệm</span>
                 <div class="title-with-info">
-                    <h2 id="modelsTitle" tabindex="-1">So sánh mô hình (5-fold CV)</h2>
+                    <h2 id="modelsTitle" tabindex="-1">Thực nghiệm &amp; so sánh mô hình (5-fold CV)</h2>
                     <button type="button" class="info-btn" id="modelsInfoBtn" popovertarget="modelsInfoPopover" aria-label="Giải thích cách tính chỉ số 5-fold CV">
                         <span aria-hidden="true">ⓘ</span>
                     </button>
@@ -357,7 +615,64 @@
         </details>
     </section>
 
-    <section id="history" class="panel wide view-section" data-view="history" aria-labelledby="historyTitle">
+    <section id="experts" class="panel wide view-section" data-view="experts" aria-labelledby="expertsTitle" hidden>
+        <header class="section-head">
+            <div>
+                <span class="kicker">Dữ liệu demo · Giờ Việt Nam (UTC+7)</span>
+                <h2 id="expertsTitle" tabindex="-1">Chuyên gia &amp; lịch trao đổi mẫu</h2>
+            </div>
+            <span class="status-pill">Sẵn sàng tích hợp V2-03</span>
+        </header>
+
+        <div class="demo-disclaimer experts-disclaimer">
+            <span class="disclaimer-badge">Dữ liệu demo · Không kết nối phòng khám thật</span>
+            <p>Khu vực này phục vụ đặt lịch trao đổi mẫu cục bộ bằng SQLite (mỗi khung giờ tối đa một lịch hẹn, tra cứu bằng mã hẹn duy nhất và không thu thông tin sức khỏe hay thông tin liên lạc cá nhân).</p>
+        </div>
+
+        <p id="expertsStatus" class="experts-status" role="status">Khu vực danh sách chuyên gia, khung giờ trống và tra cứu mã hẹn đã chuẩn bị sẵn các vùng gắn cho bước đặt lịch trực tiếp (V2-03).</p>
+
+        <div class="experts-layout">
+            <div class="experts-column">
+                <section class="experts-subpanel" aria-labelledby="expertListTitle">
+                    <h3 id="expertListTitle">Danh sách chuyên gia mẫu</h3>
+                    <div id="expertList" class="experts-grid" data-booking-hook="experts">
+                        <p class="experts-placeholder">Thẻ chuyên gia và chuyên khoa mẫu sẽ được nạp trực tiếp từ SQLite qua <code>GET /api/experts</code> ở bước V2-03.</p>
+                    </div>
+                </section>
+
+                <section id="expertSlotsPanel" class="experts-subpanel" data-booking-hook="slots" aria-labelledby="expertSlotsTitle">
+                    <h3 id="expertSlotsTitle">Khung giờ còn trống (UTC+7)</h3>
+                    <div id="expertSlotList" class="slot-list">
+                        <p class="experts-placeholder">Sau khi chọn chuyên gia, khung giờ còn trống sẽ hiển thị từ <code>GET /api/experts/&lt;id&gt;/slots</code> theo chuẩn ISO 8601 kèm múi giờ Việt Nam.</p>
+                    </div>
+                </section>
+            </div>
+
+            <div class="experts-column">
+                <section id="bookingConfirmPanel" class="experts-subpanel" data-booking-hook="confirm" aria-labelledby="bookingConfirmTitle">
+                    <h3 id="bookingConfirmTitle">Xác nhận đặt lịch &amp; mã hẹn</h3>
+                    <div id="bookingResultPanel" data-booking-hook="result">
+                        <p class="experts-placeholder">Người dùng kiểm tra lại tên chuyên gia và khung giờ trước khi xác nhận gửi <code>POST /api/appointments</code> để nhận mã hẹn duy nhất (xử lý xung đột 409 nếu khung giờ vừa có người đặt).</p>
+                    </div>
+                </section>
+
+                <section id="appointmentLookupPanel" class="experts-subpanel" data-booking-hook="lookup" aria-labelledby="appointmentLookupTitle">
+                    <h3 id="appointmentLookupTitle">Tra cứu lịch bằng mã hẹn</h3>
+                    <div id="appointmentLookupResult" data-booking-hook="lookup-result">
+                        <p class="experts-placeholder">Nhập mã hẹn để mở lại thông tin lịch đã xác nhận qua <code>GET /api/appointments/&lt;code&gt;</code>, giữ nguyên dữ liệu sau khi khởi động lại ứng dụng.</p>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <footer class="section-actions">
+            <a href="#home" class="ghost-btn" data-view-link="home">Về trang chủ</a>
+            <a href="#workspace" class="ghost-btn" data-view-link="workspace">Mở bàn suy luận</a>
+            <a href="#knowledge" class="ghost-btn" data-view-link="knowledge">Đọc kiến thức tham chiếu</a>
+        </footer>
+    </section>
+
+    <section id="history" class="panel wide view-section" data-view="history" aria-labelledby="historyTitle" hidden>
         <header class="section-head">
             <div>
                 <span class="kicker">SQLite · 10 lượt gần nhất</span>
