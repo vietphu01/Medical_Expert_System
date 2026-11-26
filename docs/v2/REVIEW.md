@@ -6,7 +6,7 @@ Trạng thái ban đầu ngày 25/11/2026: nhóm đã chốt tiêu chí. Các ô
 
 | Task | Thao tác để người còn lại kiểm độc lập | Dấu hiệu đạt | Kết quả V2 |
 |---|---|---|---|
-| V2-01 | Đối chiếu SHA-256 nguồn và manifest. Kiểm đếm theo nhãn và missing trước điền thiếu trên train | Cleveland có 242 ID train, 131 âm và 111 dương. Bảng ghi số hàng, cột và mẫu số. pandas và Matplotlib import được trên môi trường dự án | Chưa kiểm |
+| V2-01 | Đối chiếu SHA-256 nguồn và manifest. Kiểm đếm theo nhãn và missing trước điền thiếu trên train | Cleveland có 242 ID train, 131 âm và 111 dương. Bảng ghi số hàng, cột và mẫu số. pandas và Matplotlib import được trên môi trường dự án | **Đạt** (`41e995e`, 63/63 test, `pandas==3.1.1`, `matplotlib==3.11.2`, Cleveland 242=131+111, Pima 614=400+214) |
 | V2-02 | Từ trang chủ mở hai mục kiến thức, một ca mẫu và danh sách chuyên gia. Quay lại màn suy luận ở cả bốn nhóm | Đường dẫn dùng được, nguồn mở được, người xem nhận ra dữ liệu demo và hiểu ý nghĩa của điểm hỗ trợ | Chưa kiểm |
 | V2-02, V2-06 | Chạy ca Pima số 5, một ca thiếu dữ kiện và ca ngoài miền. Đối chiếu màn hình với trace và lịch sử | Ca 5 hiện 14,3% ML, 50,0% luật, 57,1% kết hợp. Giá trị thiếu là chưa biết đối với luật. Đầu vào ngoài miền hiện lỗi và không tăng số lượt trong lịch sử | Chưa kiểm |
 | V2-03 | Đi thẳng từ trang chủ đến đặt lịch. Gửi hai lần xác nhận đồng thời cho cùng một giờ bằng hai kết nối. Tải lại trang và khởi động lại trên cùng DB tạm | Một 201, một 409, một bản ghi. Giờ đã đặt biến mất khỏi giờ trống, mã vẫn tra được, lịch sử suy luận còn nguyên. Chuyên gia hết giờ hiển thị trạng thái phù hợp | Chưa kiểm |
