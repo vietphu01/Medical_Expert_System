@@ -20,7 +20,7 @@ Mốc nộp chính là cuối ngày 3. Bạn phụ trách sản phẩm và hệ 
 ### Theo dõi hoàn thành
 
 - [x] V2-01 · Môi trường và dữ liệu train.
-- [ ] V2-02 · Trang chủ, điều hướng và kiến thức.
+- [x] V2-02 · Trang chủ, điều hướng và kiến thức.
 - [ ] V2-03 · Đặt lịch trực tiếp.
 - [ ] V2-04 · Thí nghiệm Cleveland 3 và 4 đặc trưng.
 - [ ] V2-05 · Hình và bảng số trên website. Nếu V2-04 còn chờ, ghi rõ đã giao phần hình V1 và để mở phần hình A/B.
