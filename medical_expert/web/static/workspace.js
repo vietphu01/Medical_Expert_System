@@ -117,6 +117,18 @@ let lastCopyMessage = "";
 const copyTimers = new WeakMap();
 let supportsDisplayTransition;
 
+let expertsCatalog = [];
+let expertsLoaded = false;
+let expertsLoading = false;
+let expertsRequest = 0;
+let slotsRequest = 0;
+let lookupRequest = 0;
+let selectedExpertId = null;
+let currentExpertSlots = [];
+let pendingSlot = null;
+let bookingInFlight = false;
+let hasConfirmedBooking = false;
+
 function make(tag, text, className) {
     const el = document.createElement(tag);
     if (text !== undefined) el.textContent = text;
@@ -146,10 +158,14 @@ function prefersReducedMotion() {
 
 async function fetchJson(url, options) {
     const response = await fetch(url, options);
-    const data = await response.json();
+    let data = {};
+    try {
+        data = await response.json();
+    } catch {}
     if (!response.ok) {
         const error = new Error("Yêu cầu chưa hoàn tất.");
-        error.fields = data.errors;
+        error.status = response.status;
+        error.fields = data?.errors;
         throw error;
     }
     return data;
@@ -394,6 +410,7 @@ function initCopyCommands() {
 
     if (typeof window !== "undefined" && !("CommandEvent" in window)) {
         document.addEventListener("click", event => {
+            if (event.defaultPrevented) return;
             const btn = event.target.closest?.('button[command="--copy"]');
             if (!btn) return;
             const target = byId(btn.getAttribute("commandfor"));
@@ -480,6 +497,9 @@ function applyViewLayout(view, allMode) {
     if (typeof document !== "undefined") {
         const pageLabel = showAllViews ? "Toàn trang" : (VIEW_TITLES[targetView] || "Trang chủ");
         document.title = pageLabel + " · Hệ chuyên gia y khoa";
+    }
+    if ((showAllViews || targetView === "experts") && byId("expertList") && !expertsLoaded && !expertsLoading) {
+        loadExperts();
     }
 }
 
@@ -876,6 +896,7 @@ async function start() {
     initThemeToggle();
     initPopovers();
     initCopyCommands();
+    initBookingUI();
     initNavigation();
     initModelTableSorting();
     initChartMetricSwitcher();
@@ -972,6 +993,9 @@ async function start() {
         if (brief) brief.textContent = "Chưa sẵn sàng";
     }
     loadHistory();
+    if (byId("expertList") && !expertsLoaded && !expertsLoading) {
+        loadExperts();
+    }
 }
 
 function setSubmitStale(isStale) {
@@ -2326,6 +2350,564 @@ async function loadHistory() {
     } catch {
         if (requestId === historyRequest) showMessage("Chưa đọc được lịch sử.");
     }
+}
+
+/* ===== V2-03 Direct Booking & Appointment Lookup (SQLite, UTC+7) ===== */
+const VN_TIME_ZONE = "Asia/Ho_Chi_Minh";
+
+function formatVietnamSlotTime(isoString) {
+    if (!isoString || typeof isoString !== "string") {
+        return {dateLabel: "—", timeLabel: "—", fullLabel: "—", iso: ""};
+    }
+    const date = new Date(isoString);
+    if (Number.isNaN(date.getTime())) {
+        return {dateLabel: isoString, timeLabel: "", fullLabel: isoString, iso: isoString};
+    }
+    const dateLabel = new Intl.DateTimeFormat("vi-VN", {
+        timeZone: VN_TIME_ZONE,
+        weekday: "short",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+    }).format(date);
+    const timeLabel = new Intl.DateTimeFormat("vi-VN", {
+        timeZone: VN_TIME_ZONE,
+        hour: "2-digit",
+        minute: "2-digit",
+        hourCycle: "h23",
+    }).format(date);
+    return {
+        dateLabel,
+        timeLabel,
+        fullLabel: timeLabel + " · " + dateLabel + " (UTC+7)",
+        iso: isoString,
+    };
+}
+
+function setExpertsStatus(message) {
+    const el = byId("expertsStatus");
+    if (el) el.textContent = message;
+}
+
+function showBookingNotice(title, detail, kind = "conflict") {
+    const box = byId("bookingConflictNotice");
+    if (!box) return;
+    box.className = "booking-alert " + (kind === "not-found" ? "is-not-found" : "is-conflict");
+    box.replaceChildren(
+        make("strong", title),
+        make("span", detail)
+    );
+    box.hidden = false;
+}
+
+function clearBookingNotice() {
+    const box = byId("bookingConflictNotice");
+    if (!box) return;
+    box.replaceChildren();
+    box.hidden = true;
+}
+
+function syncBookingResultVisibility() {
+    const resultPanel = byId("bookingResultPanel");
+    if (!resultPanel) return;
+    resultPanel.hidden = !hasConfirmedBooking && pendingSlot != null;
+}
+
+function hideBookingReview() {
+    const box = byId("bookingReviewBox");
+    if (box) box.hidden = true;
+    syncBookingResultVisibility();
+}
+
+function syncExpertSelectionUi() {
+    const list = byId("expertList");
+    if (!list) return;
+    for (const btn of list.children || []) {
+        if (btn.dataset?.expertId != null) {
+            btn.setAttribute("aria-pressed", String(Number(btn.dataset.expertId) === selectedExpertId));
+        }
+    }
+}
+
+function syncSlotSelectionUi() {
+    const list = byId("expertSlotList");
+    if (!list) return;
+    for (const btn of list.children || []) {
+        if (btn.dataset?.slotId != null) {
+            btn.setAttribute("aria-pressed", String(pendingSlot != null && Number(btn.dataset.slotId) === pendingSlot.id));
+        }
+    }
+}
+
+function renderExperts() {
+    const list = byId("expertList");
+    if (!list) return;
+    list.replaceChildren();
+    if (!expertsCatalog.length) {
+        list.append(make("p", "Hiện chưa có chuyên gia mẫu nào trong cơ sở dữ liệu.", "experts-placeholder"));
+        return;
+    }
+    for (const expert of expertsCatalog) {
+        const card = make("button", undefined, "expert-card");
+        card.type = "button";
+        card.dataset.expertId = String(expert.id);
+        card.setAttribute("aria-pressed", String(expert.id === selectedExpertId));
+
+        const main = make("span", undefined, "expert-card-main");
+        main.append(
+            make("span", expert.name, "expert-card-name"),
+            make("span", expert.specialty, "expert-card-specialty")
+        );
+        card.append(main, make("span", "Demo", "expert-demo-tag"));
+        card.addEventListener("click", () => selectExpert(expert.id));
+        list.append(card);
+    }
+}
+
+async function loadExperts({forceRefresh = false} = {}) {
+    if (forceRefresh && bookingInFlight) return false;
+    const list = byId("expertList");
+    if (!list) return false;
+    const reqId = ++expertsRequest;
+    expertsLoading = true;
+    if (forceRefresh) {
+        clearBookingNotice();
+    }
+    if (!expertsLoaded || forceRefresh) {
+        list.replaceChildren(make("p", "Đang tải danh sách chuyên gia mẫu…", "experts-placeholder"));
+    }
+    try {
+        const rows = await fetchJson("/api/experts");
+        if (reqId !== expertsRequest) return false;
+        expertsCatalog = Array.isArray(rows) ? rows : [];
+        expertsLoaded = true;
+        renderExperts();
+        const stillSelected = expertsCatalog.find(item => item.id === selectedExpertId);
+        if (stillSelected && forceRefresh) {
+            return await loadExpertSlots(stillSelected.id);
+        }
+        if (!stillSelected) {
+            selectedExpertId = null;
+            currentExpertSlots = [];
+            pendingSlot = null;
+            hideBookingReview();
+            const meta = byId("selectedExpertMeta");
+            if (meta) {
+                meta.textContent = "";
+                meta.hidden = true;
+            }
+            const slotList = byId("expertSlotList");
+            if (slotList) {
+                slotList.replaceChildren(make(
+                    "p",
+                    "Chọn một chuyên gia ở trên để xem các khung giờ còn trống theo giờ Việt Nam (UTC+7).",
+                    "experts-placeholder"
+                ));
+            }
+            setExpertsStatus("Đã tải " + expertsCatalog.length + " chuyên gia mẫu. Chọn một chuyên gia để xem khung giờ trống (UTC+7).");
+        }
+        return true;
+    } catch {
+        if (reqId !== expertsRequest) return false;
+        list.replaceChildren(make("p", "Chưa tải được danh sách chuyên gia mẫu. Bấm Làm mới để thử lại.", "experts-placeholder"));
+        setExpertsStatus("Không tải được danh sách chuyên gia từ máy chủ.");
+        return false;
+    } finally {
+        if (reqId === expertsRequest) expertsLoading = false;
+    }
+}
+
+function selectExpert(expertId) {
+    if (bookingInFlight) return;
+    const expert = expertsCatalog.find(item => item.id === expertId);
+    if (!expert) return;
+    selectedExpertId = expert.id;
+    pendingSlot = null;
+    hideBookingReview();
+    clearBookingNotice();
+    syncExpertSelectionUi();
+    const meta = byId("selectedExpertMeta");
+    if (meta) {
+        meta.textContent = expert.name + " · " + expert.specialty;
+        meta.hidden = false;
+    }
+    return loadExpertSlots(expert.id);
+}
+
+function renderExpertSlots(expert, slots) {
+    const container = byId("expertSlotList");
+    if (!container) return;
+    container.replaceChildren();
+    if (!slots.length) {
+        const empty = make("div", undefined, "slot-empty-state");
+        empty.append(
+            make("strong", "Hiện chưa có khung giờ trống"),
+            make("p", expert.name + " hiện không còn khung giờ trống nào. Vui lòng chọn chuyên gia khác hoặc bấm Làm mới.")
+        );
+        container.append(empty);
+        return;
+    }
+    for (const slot of slots) {
+        const formatted = formatVietnamSlotTime(slot.starts_at);
+        const btn = make("button", undefined, "slot-btn");
+        btn.type = "button";
+        btn.dataset.slotId = String(slot.id);
+        btn.dataset.startsAt = slot.starts_at;
+        btn.setAttribute("aria-pressed", String(pendingSlot != null && pendingSlot.id === slot.id));
+
+        const top = make("span", undefined, "slot-btn-top");
+        top.append(
+            make("span", formatted.timeLabel, "slot-time"),
+            make("span", "UTC+7", "slot-tz")
+        );
+        btn.append(top, make("span", formatted.dateLabel, "slot-date"));
+        btn.addEventListener("click", () => selectSlot(slot));
+        container.append(btn);
+    }
+}
+
+async function loadExpertSlots(expertId, {preserveStatus = false} = {}) {
+    const container = byId("expertSlotList");
+    const expert = expertsCatalog.find(item => item.id === expertId);
+    if (!container || !expert || selectedExpertId !== expertId) return false;
+    const reqId = ++slotsRequest;
+    container.replaceChildren(make("p", "Đang tải khung giờ còn trống…", "experts-placeholder"));
+    try {
+        const slots = await fetchJson("/api/experts/" + encodeURIComponent(expertId) + "/slots");
+        if (reqId !== slotsRequest || selectedExpertId !== expertId) return false;
+        currentExpertSlots = Array.isArray(slots) ? slots : [];
+        if (pendingSlot && !currentExpertSlots.some(item => item.id === pendingSlot.id)) {
+            pendingSlot = null;
+            hideBookingReview();
+        }
+        renderExpertSlots(expert, currentExpertSlots);
+        if (!preserveStatus) {
+            setExpertsStatus(currentExpertSlots.length
+                ? (expert.name + " hiện có " + currentExpertSlots.length + " khung giờ trống (UTC+7). Chọn một khung giờ để kiểm tra trước khi xác nhận.")
+                : (expert.name + " hiện không có khung giờ trống nào."));
+        }
+        return true;
+    } catch (error) {
+        if (reqId !== slotsRequest || selectedExpertId !== expertId) return false;
+        currentExpertSlots = [];
+        container.replaceChildren(make(
+            "p",
+            error?.fields?.expert_id || "Chưa tải được khung giờ trống. Vui lòng thử lại.",
+            "experts-placeholder"
+        ));
+        if (!preserveStatus) {
+            setExpertsStatus("Không tải được khung giờ trống của chuyên gia đã chọn.");
+        }
+        return false;
+    }
+}
+
+function selectSlot(slot) {
+    if (bookingInFlight) return;
+    const expert = expertsCatalog.find(item => item.id === selectedExpertId);
+    if (!expert || !slot) return;
+    pendingSlot = slot;
+    clearBookingNotice();
+    syncSlotSelectionUi();
+    syncBookingResultVisibility();
+
+    const formatted = formatVietnamSlotTime(slot.starts_at);
+    const nameEl = byId("reviewExpertName");
+    const specEl = byId("reviewExpertSpecialty");
+    const timeEl = byId("reviewSlotTime");
+    const isoEl = byId("reviewSlotIso");
+    const reviewBox = byId("bookingReviewBox");
+    if (nameEl) nameEl.textContent = expert.name;
+    if (specEl) specEl.textContent = expert.specialty;
+    if (timeEl) timeEl.textContent = formatted.fullLabel;
+    if (isoEl) isoEl.textContent = formatted.iso;
+    if (reviewBox) reviewBox.hidden = false;
+
+    setExpertsStatus("Đang xem lại khung giờ " + formatted.fullLabel + " với " + expert.name + ". Bấm Xác nhận đặt lịch để tạo mã hẹn.");
+}
+
+function cancelSlotSelection() {
+    if (bookingInFlight) return;
+    const prevSlotId = pendingSlot?.id;
+    pendingSlot = null;
+    hideBookingReview();
+    syncSlotSelectionUi();
+    setExpertsStatus("Đã hủy chọn khung giờ. Bạn có thể chọn khung giờ khác.");
+
+    const slotList = byId("expertSlotList");
+    const slotButtons = Array.from(slotList?.children || []).filter(el => el?.dataset?.slotId != null);
+    const targetBtn = slotButtons.find(el => Number(el.dataset.slotId) === prevSlotId) || slotButtons[0];
+    if (targetBtn) {
+        targetBtn.focus?.();
+    } else {
+        byId("expertsTitle")?.focus?.();
+    }
+}
+
+function renderAppointmentCard(appointment, {badgeText, codeElementId, includeQuickLookup = false}) {
+    const card = make("div", undefined, "booking-confirm-card");
+    const top = make("div", undefined, "booking-confirm-top");
+    top.append(make("span", badgeText, "booking-confirmed-badge"));
+    card.append(top);
+
+    const codeRow = make("div", undefined, "booking-code-row");
+    const codeGroup = make("div", undefined, "booking-code-group");
+    codeGroup.append(make("span", "Mã hẹn", "booking-code-label"));
+    const codeEl = make("code", appointment.code, "booking-code");
+    codeEl.id = codeElementId;
+    codeGroup.append(codeEl);
+
+    const actions = make("div", undefined, "booking-code-actions");
+    const copyWrap = make("span", undefined, "copy-wrap");
+    const copyBtn = make("button", undefined, "copy-btn");
+    copyBtn.type = "button";
+    copyBtn.setAttribute("command", "--copy");
+    copyBtn.setAttribute("commandfor", codeElementId);
+    const iconCopy = make("span", "⧉", "icon-copy");
+    const iconCheck = make("span", "✓", "icon-check");
+    iconCopy.setAttribute("aria-hidden", "true");
+    iconCheck.setAttribute("aria-hidden", "true");
+    const visibleLabel = make("span", "Sao chép mã");
+    const srCode = make("span", " " + appointment.code, "visually-hidden");
+    copyBtn.append(iconCopy, iconCheck, visibleLabel, srCode);
+    const copyTip = make("span", "", "copy-tip");
+    copyTip.setAttribute("role", "status");
+    copyWrap.append(copyBtn, copyTip);
+    actions.append(copyWrap);
+
+    if (includeQuickLookup) {
+        const lookupQuickBtn = make("button", "Tra cứu mã này", "ghost-btn");
+        lookupQuickBtn.type = "button";
+        lookupQuickBtn.id = "fillLookupCodeBtn";
+        lookupQuickBtn.addEventListener("click", () => {
+            const input = byId("lookupCodeInput");
+            if (input) input.value = appointment.code;
+            lookupAppointment(appointment.code);
+        });
+        actions.append(lookupQuickBtn);
+    }
+
+    codeRow.append(codeGroup, actions);
+    card.append(codeRow);
+
+    const slotTime = formatVietnamSlotTime(appointment.starts_at);
+    const createdTime = formatVietnamSlotTime(appointment.created_at);
+    const meta = make("dl", undefined, "booking-meta-list");
+    const rows = [
+        ["Chuyên gia", appointment.expert_name || ("#" + appointment.expert_id), ""],
+        ["Chuyên khoa", appointment.specialty || "—", ""],
+        ["Thời gian (UTC+7)", slotTime.fullLabel, slotTime.iso],
+        ["Thời điểm xác nhận", createdTime.fullLabel, ""],
+    ];
+    for (const [label, value, sub] of rows) {
+        const item = make("div");
+        const dd = make("dd");
+        dd.append(make("span", value));
+        if (sub) dd.append(make("small", sub, "booking-iso-meta"));
+        item.append(make("dt", label), dd);
+        meta.append(item);
+    }
+    card.append(meta);
+    return card;
+}
+
+async function confirmBooking() {
+    if (!pendingSlot || bookingInFlight) return;
+    const targetSlot = pendingSlot;
+    const targetExpertId = selectedExpertId;
+    const confirmBtn = byId("confirmBookingBtn");
+    const cancelBtn = byId("cancelBookingBtn");
+    const refreshBtn = byId("refreshExpertsBtn");
+
+    bookingInFlight = true;
+    clearBookingNotice();
+    if (confirmBtn) {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = "Đang xác nhận…";
+    }
+    if (cancelBtn) cancelBtn.disabled = true;
+    if (refreshBtn) refreshBtn.disabled = true;
+
+    try {
+        const appointment = await fetchJson("/api/appointments", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({slot_id: targetSlot.id}),
+        });
+        hasConfirmedBooking = true;
+        pendingSlot = null;
+        hideBookingReview();
+        const resultPanel = byId("bookingResultPanel");
+        if (resultPanel) {
+            resultPanel.replaceChildren(renderAppointmentCard(appointment, {
+                badgeText: "Đã xác nhận lịch hẹn mẫu",
+                codeElementId: "bookingCodeValue",
+                includeQuickLookup: true,
+            }));
+            resultPanel.hidden = false;
+            resultPanel.focus?.();
+        }
+        setExpertsStatus("Đặt lịch mẫu thành công. Mã hẹn của bạn là " + appointment.code + ".");
+        showToast("Đã xác nhận lịch hẹn · Mã: " + appointment.code);
+        await loadExpertSlots(targetExpertId, {preserveStatus: true});
+    } catch (error) {
+        if (error?.status === 409) {
+            pendingSlot = null;
+            hideBookingReview();
+            showBookingNotice(
+                "Khung giờ vừa có người đặt (409)",
+                error.fields?.slot_id || "Khung giờ này vừa được đặt bởi người khác. Danh sách giờ trống đã được tải lại.",
+                "conflict"
+            );
+            byId("bookingConflictNotice")?.focus?.();
+            setExpertsStatus("Khung giờ vừa bị đặt (409) — đã tải lại giờ trống mới nhất.");
+            showToast("Khung giờ vừa bị đặt — đã tải lại giờ trống.");
+            await loadExpertSlots(targetExpertId, {preserveStatus: true});
+        } else if (error?.status === 404) {
+            pendingSlot = null;
+            hideBookingReview();
+            showBookingNotice(
+                "Khung giờ không còn tồn tại (404)",
+                error.fields?.slot_id || "Không tìm thấy khung giờ đã chọn. Danh sách giờ trống đã được tải lại.",
+                "conflict"
+            );
+            byId("bookingConflictNotice")?.focus?.();
+            setExpertsStatus("Khung giờ không còn khả dụng — đã tải lại danh sách giờ trống.");
+            await loadExpertSlots(targetExpertId, {preserveStatus: true});
+        } else {
+            const firstError = error?.fields ? Object.values(error.fields)[0] : null;
+            showBookingNotice(
+                "Chưa thể xác nhận đặt lịch",
+                firstError || "Yêu cầu đặt lịch chưa hoàn tất. Vui lòng thử lại.",
+                "conflict"
+            );
+            byId("bookingConflictNotice")?.focus?.();
+            setExpertsStatus("Chưa thể hoàn tất đặt lịch. Vui lòng kiểm tra lại.");
+        }
+    } finally {
+        bookingInFlight = false;
+        if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = "Xác nhận đặt lịch";
+        }
+        if (cancelBtn) cancelBtn.disabled = false;
+        if (refreshBtn) refreshBtn.disabled = false;
+    }
+}
+
+function setLookupError(message, {focusInput = false} = {}) {
+    const input = byId("lookupCodeInput");
+    const errEl = byId("lookupCodeError");
+    if (errEl) {
+        errEl.textContent = message;
+        errEl.hidden = false;
+    }
+    if (input) {
+        input.setAttribute("aria-invalid", "true");
+        input.setAttribute("aria-describedby", "lookupCodeError");
+        if (focusInput) input.focus?.();
+    }
+}
+
+function clearLookupError() {
+    const input = byId("lookupCodeInput");
+    const errEl = byId("lookupCodeError");
+    if (errEl) {
+        errEl.textContent = "";
+        errEl.hidden = true;
+    }
+    if (input) {
+        input.setAttribute("aria-invalid", "false");
+        input.removeAttribute("aria-describedby");
+    }
+}
+
+function renderLookupNotFound(code, serverMessage) {
+    const resultBox = byId("appointmentLookupResult");
+    const msg = serverMessage || ('Không tìm thấy lịch hẹn với mã "' + code + '".');
+    setLookupError(msg, {focusInput: true});
+    if (resultBox) {
+        const alertBox = make("div", undefined, "booking-alert is-not-found");
+        alertBox.append(
+            make("strong", "Không tìm thấy mã hẹn " + code),
+            make("span", "Vui lòng kiểm tra lại từng ký tự mã hẹn đã nhận sau khi xác nhận đặt lịch.")
+        );
+        resultBox.replaceChildren(alertBox);
+    }
+}
+
+async function lookupAppointment(rawCode) {
+    const resultBox = byId("appointmentLookupResult");
+    const submitBtn = byId("lookupSubmitBtn");
+    const code = String(rawCode || "").trim().toUpperCase();
+    if (!code) {
+        setLookupError("Vui lòng nhập mã hẹn cần tra cứu.", {focusInput: true});
+        return;
+    }
+    if (code === "." || code === "..") {
+        // Prevent browser URL dot-segment normalization from escaping /api/appointments/<code>.
+        ++lookupRequest;
+        if (resultBox) resultBox.setAttribute("aria-busy", "false");
+        if (submitBtn) submitBtn.disabled = false;
+        renderLookupNotFound(code);
+        return;
+    }
+    clearLookupError();
+    const reqId = ++lookupRequest;
+    if (submitBtn) submitBtn.disabled = true;
+    if (resultBox) {
+        resultBox.setAttribute("aria-busy", "true");
+        resultBox.replaceChildren(make("p", "Đang tra cứu mã hẹn " + code + "…", "experts-placeholder"));
+    }
+    try {
+        const appointment = await fetchJson("/api/appointments/" + encodeURIComponent(code));
+        if (reqId !== lookupRequest) return;
+        if (resultBox) {
+            resultBox.replaceChildren(renderAppointmentCard(appointment, {
+                badgeText: "Đã tìm thấy lịch hẹn",
+                codeElementId: "lookupCodeValue",
+                includeQuickLookup: false,
+            }));
+        }
+    } catch (error) {
+        if (reqId !== lookupRequest) return;
+        if (error?.status === 404) {
+            renderLookupNotFound(code, error.fields?.code);
+        } else if (resultBox) {
+            const alertBox = make("div", undefined, "booking-alert is-conflict");
+            alertBox.append(
+                make("strong", "Chưa tra cứu được mã hẹn"),
+                make("span", "Không thể kết nối máy chủ tra cứu. Vui lòng thử lại.")
+            );
+            resultBox.replaceChildren(alertBox);
+        }
+    } finally {
+        if (reqId === lookupRequest) {
+            if (resultBox) resultBox.setAttribute("aria-busy", "false");
+            if (submitBtn) submitBtn.disabled = false;
+        }
+    }
+}
+
+function initBookingUI() {
+    byId("refreshExpertsBtn")?.addEventListener("click", async () => {
+        if (bookingInFlight) return;
+        const ok = await loadExperts({forceRefresh: true});
+        if (ok) showToast("Đã làm mới danh sách chuyên gia và khung giờ.");
+    });
+    byId("confirmBookingBtn")?.addEventListener("click", () => {
+        confirmBooking();
+    });
+    byId("cancelBookingBtn")?.addEventListener("click", () => {
+        cancelSlotSelection();
+    });
+    byId("lookupCodeInput")?.addEventListener("input", () => {
+        clearLookupError();
+    });
+    byId("appointmentLookupForm")?.addEventListener("submit", event => {
+        event.preventDefault();
+        lookupAppointment(byId("lookupCodeInput")?.value || "");
+    });
 }
 
 document.addEventListener("DOMContentLoaded", start);

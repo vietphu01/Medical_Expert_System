@@ -1,9 +1,20 @@
 import os
 from contextlib import closing
 from math import isfinite
+import re
 
 from flask import Flask, render_template, request, jsonify
 import sqlite3
+from medical_expert.web.appointments import (
+    ExpertNotFoundError,
+    SlotAlreadyBookedError,
+    SlotNotFoundError,
+    create_appointment,
+    get_appointment_by_code,
+    init_appointments_db,
+    list_available_slots,
+    list_experts,
+)
 from medical_expert.web.diseases import DISEASES
 from medical_expert.expert.rules import RULES, evaluate_rules, rule_schema
 from medical_expert.expert.fusion import make_trace
@@ -32,10 +43,11 @@ def unavailable():
 app.config['DATABASE'] = os.environ.get('MEDICAL_HISTORY_DB', 'medical_history.db')
 
 def init_db():
-    with closing(sqlite3.connect(app.config['DATABASE'])) as conn, conn:
+    with closing(sqlite3.connect(app.config['DATABASE'], timeout=10.0)) as conn, conn:
         conn.execute('''CREATE TABLE IF NOT EXISTS history
             (id INTEGER PRIMARY KEY AUTOINCREMENT, disease TEXT, features TEXT,
              ml_prob REAL, risk_level TEXT, advice TEXT, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)''')
+    init_appointments_db(app.config['DATABASE'])
 
 init_db()
 
@@ -169,7 +181,7 @@ def diagnose():
     risk_level = "HIGH" if combined_score >= 0.7 else "MEDIUM" if combined_score >= 0.5 else "LOW"
 
     # 6. Lưu lịch sử
-    with closing(sqlite3.connect(app.config['DATABASE'])) as conn, conn:
+    with closing(sqlite3.connect(app.config['DATABASE'], timeout=10.0)) as conn, conn:
         conn.execute(
             "INSERT INTO history (disease, features, ml_prob, risk_level, advice) VALUES (?,?,?,?,?)",
             (dkey, str(inputs), ml_prob, risk_level, " | ".join(result_text)),
@@ -189,9 +201,71 @@ def diagnose():
 
 @app.route('/api/history')
 def get_history():
-    with closing(sqlite3.connect(app.config['DATABASE'])) as conn:
+    with closing(sqlite3.connect(app.config['DATABASE'], timeout=10.0)) as conn:
         rows = conn.execute("SELECT * FROM history ORDER BY timestamp DESC, id DESC LIMIT 10").fetchall()
     return jsonify(rows)
+
+
+def _parse_positive_id(raw_id):
+    if not isinstance(raw_id, str) or not re.fullmatch(r'[1-9][0-9]*', raw_id):
+        return None
+    return int(raw_id)
+
+
+@app.route('/api/experts')
+def api_list_experts():
+    return jsonify(list_experts(app.config['DATABASE']))
+
+
+@app.route('/api/experts/<expert_id>/slots')
+def api_list_expert_slots(expert_id):
+    parsed_id = _parse_positive_id(expert_id)
+    if parsed_id is None:
+        return jsonify(errors={'expert_id': 'Không tìm thấy chuyên gia.'}), 404
+    try:
+        slots = list_available_slots(app.config['DATABASE'], parsed_id)
+    except ExpertNotFoundError:
+        return jsonify(errors={'expert_id': 'Không tìm thấy chuyên gia.'}), 404
+    return jsonify(slots)
+
+
+@app.route('/api/appointments', methods=['POST'])
+def api_create_appointment():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(errors={'body': 'Cần gửi nội dung là một đối tượng JSON hợp lệ.'}), 400
+
+    errors = {
+        f'body.{key}': f'Trường {key} không được hỗ trợ cho đặt lịch mẫu.'
+        for key in data.keys() - {'slot_id'}
+    }
+    slot_id = data.get('slot_id')
+    if 'slot_id' not in data or slot_id is None:
+        errors['slot_id'] = 'Vui lòng gửi mã khung giờ hợp lệ (slot_id).'
+    elif type(slot_id) is not int or slot_id <= 0:
+        errors['slot_id'] = 'slot_id phải là số nguyên dương.'
+
+    if errors:
+        return jsonify(errors=errors), 400
+
+    try:
+        appointment = create_appointment(app.config['DATABASE'], slot_id)
+    except SlotNotFoundError:
+        return jsonify(errors={'slot_id': 'Không tìm thấy khung giờ đã chọn.'}), 404
+    except SlotAlreadyBookedError:
+        return jsonify(errors={
+            'slot_id': 'Khung giờ này vừa có người đặt. Vui lòng chọn khung giờ trống khác.'
+        }), 409
+    return jsonify(appointment), 201
+
+
+@app.route('/api/appointments/<path:code>')
+def api_get_appointment(code):
+    appointment = get_appointment_by_code(app.config['DATABASE'], code)
+    if appointment is None:
+        return jsonify(errors={'code': 'Không tìm thấy lịch hẹn với mã đã nhập.'}), 404
+    return jsonify(appointment)
+
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)

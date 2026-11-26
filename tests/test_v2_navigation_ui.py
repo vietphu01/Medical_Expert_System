@@ -272,13 +272,13 @@ class V2NavigationHtmlAndApiTests(unittest.TestCase):
         self.assertIn('CF = CF gốc × α', glossary_text)
         self.assertIn('μ > 50%', glossary_text)
 
-    def test_experts_shell_is_present_clearly_demo_and_ready_for_v203_without_booking_apis(self):
+    def test_experts_section_is_clearly_demo_preserves_hooks_and_serves_live_api(self):
         dom = self.get_dom()
         experts = by_id(dom, 'experts')
         self.assertIsNotNone(experts)
         experts_lower = experts.text().lower()
         self.assertIn('dữ liệu demo', experts_lower)
-        self.assertIn('v2-03', experts_lower)
+        self.assertIn('đặt lịch trực tiếp', experts_lower)
 
         for hook_id in (
             'expertsStatus', 'expertList', 'expertSlotsPanel', 'expertSlotList',
@@ -287,8 +287,10 @@ class V2NavigationHtmlAndApiTests(unittest.TestCase):
         ):
             self.assertIsNotNone(by_id(experts, hook_id), f'Missing V2-03 mount hook #{hook_id}')
 
-        # Confirm V2-03 booking routes are NOT prematurely implemented in V2-02
-        self.assertEqual(self.client.get('/api/experts').status_code, 404)
+        # V2-03 booking API is now live on the temp SQLite database
+        res = self.client.get('/api/experts')
+        self.assertEqual(res.status_code, 200)
+        self.assertGreaterEqual(len(res.get_json()), 4)
 
     def test_zero_regression_four_diseases_ca5_missing_and_out_of_range_on_temp_db(self):
         # All 4 disease forms return valid trace and write history
