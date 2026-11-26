@@ -1,0 +1,211 @@
+{
+  "task": "V2-01",
+  "split": "train",
+  "stage": "pre_imputation",
+  "manifests": {
+    "metadata_manifest": "manifests/t03_dataset_metadata.json",
+    "metadata_manifest_sha256": "56e7946a3f8718ff162f1ab22dec155f0ed8be5edf99741687108dccbfe92e37",
+    "split_manifest": "manifests/t04_split_manifest.json",
+    "split_manifest_sha256": "dd8f0de93721fb17930bdbfc073a131abc8086e9ab649891ab51f9ef026a8c3e"
+  },
+  "pending_datasets": [],
+  "datasets": {
+    "cleveland": {
+      "dataset": "cleveland",
+      "schema_version": "v2",
+      "split": "train",
+      "stage": "pre_imputation",
+      "seed": 42,
+      "n_folds": 5,
+      "manifest_ref": "manifests/t04_split_manifest.json",
+      "source": {
+        "file": "processed.cleveland.data",
+        "release": "UCI Heart Disease #45, processed Cleveland subset (citation year 1989)",
+        "record_url": "https://archive.ics.uci.edu/dataset/45/heart+disease",
+        "download_url": "https://archive.ics.uci.edu/static/public/45/heart+disease.zip",
+        "license": "CC BY 4.0",
+        "terms_status": "verified",
+        "sha256": "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8",
+        "t03_metadata_sha256": "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8",
+        "t04_split_manifest_sha256": "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8",
+        "verified_release_sha256": "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8",
+        "matches_t03_metadata": true,
+        "matches_t04_split_manifest": true,
+        "matches_verified_release": true
+      },
+      "feature_order": [
+        "age",
+        "bp",
+        "chol",
+        "thalach"
+      ],
+      "feature_sources": {
+        "age": "age",
+        "bp": "trestbps",
+        "chol": "chol",
+        "thalach": "thalach"
+      },
+      "feature_units": {
+        "age": "years",
+        "bp": "mmHg",
+        "chol": "mg/dL",
+        "thalach": null
+      },
+      "n_source_rows": 303,
+      "n_source_cols": 14,
+      "n_deduplicated_samples": 303,
+      "duplicate_rows": 0,
+      "n_features": 4,
+      "n_train": 242,
+      "denominator": 242,
+      "label_counts": {
+        "0": 131,
+        "1": 111
+      },
+      "label_proportions": {
+        "0": 0.541322,
+        "1": 0.458678
+      },
+      "missing_before_imputation": {
+        "age": {
+          "source_column": "age",
+          "unit": "years",
+          "zero_sentinel_as_missing": false,
+          "n_train": 242,
+          "n_non_missing": 242,
+          "n_missing": 0,
+          "n_native_missing": 0,
+          "n_zero_sentinel": 0,
+          "missing_rate": 0.0
+        },
+        "bp": {
+          "source_column": "trestbps",
+          "unit": "mmHg",
+          "zero_sentinel_as_missing": false,
+          "n_train": 242,
+          "n_non_missing": 242,
+          "n_missing": 0,
+          "n_native_missing": 0,
+          "n_zero_sentinel": 0,
+          "missing_rate": 0.0
+        },
+        "chol": {
+          "source_column": "chol",
+          "unit": "mg/dL",
+          "zero_sentinel_as_missing": false,
+          "n_train": 242,
+          "n_non_missing": 242,
+          "n_missing": 0,
+          "n_native_missing": 0,
+          "n_zero_sentinel": 0,
+          "missing_rate": 0.0
+        },
+        "thalach": {
+          "source_column": "thalach",
+          "unit": null,
+          "zero_sentinel_as_missing": false,
+          "n_train": 242,
+          "n_non_missing": 242,
+          "n_missing": 0,
+          "n_native_missing": 0,
+          "n_zero_sentinel": 0,
+          "missing_rate": 0.0
+        }
+      }
+    },
+    "pima": {
+      "dataset": "pima",
+      "schema_version": "v1",
+      "split": "train",
+      "stage": "pre_imputation",
+      "seed": 42,
+      "n_folds": 5,
+      "manifest_ref": "manifests/t04_split_manifest.json",
+      "source": {
+        "file": "diabetes.arff",
+        "release": "OpenML diabetes #37, version 1 (2014-04-06)",
+        "record_url": "https://www.openml.org/d/37",
+        "download_url": "https://openml.org/data/v1/download/37/diabetes.arff",
+        "license": "Public (OpenML metadata label)",
+        "terms_status": "upstream rights unverified",
+        "sha256": "4eddd5b2b64679e8888348e306520a393d6a28e1ddc9643cfb76fc5d912d6d40",
+        "t03_metadata_sha256": "4eddd5b2b64679e8888348e306520a393d6a28e1ddc9643cfb76fc5d912d6d40",
+        "t04_split_manifest_sha256": "4eddd5b2b64679e8888348e306520a393d6a28e1ddc9643cfb76fc5d912d6d40",
+        "verified_release_sha256": "4eddd5b2b64679e8888348e306520a393d6a28e1ddc9643cfb76fc5d912d6d40",
+        "matches_t03_metadata": true,
+        "matches_t04_split_manifest": true,
+        "matches_verified_release": true
+      },
+      "feature_order": [
+        "glucose",
+        "bmi",
+        "age"
+      ],
+      "feature_sources": {
+        "glucose": "plas",
+        "bmi": "mass",
+        "age": "age"
+      },
+      "feature_units": {
+        "glucose": null,
+        "bmi": "kg/m²",
+        "age": "years"
+      },
+      "n_source_rows": 768,
+      "n_source_cols": 9,
+      "n_deduplicated_samples": 768,
+      "duplicate_rows": 0,
+      "n_features": 3,
+      "n_train": 614,
+      "denominator": 614,
+      "label_counts": {
+        "0": 400,
+        "1": 214
+      },
+      "label_proportions": {
+        "0": 0.651466,
+        "1": 0.348534
+      },
+      "missing_before_imputation": {
+        "glucose": {
+          "source_column": "plas",
+          "unit": null,
+          "zero_sentinel_as_missing": true,
+          "n_train": 614,
+          "n_non_missing": 610,
+          "n_missing": 4,
+          "n_native_missing": 0,
+          "n_zero_sentinel": 4,
+          "missing_rate": 0.006515
+        },
+        "bmi": {
+          "source_column": "mass",
+          "unit": "kg/m²",
+          "zero_sentinel_as_missing": true,
+          "n_train": 614,
+          "n_non_missing": 604,
+          "n_missing": 10,
+          "n_native_missing": 0,
+          "n_zero_sentinel": 10,
+          "missing_rate": 0.016287
+        },
+        "age": {
+          "source_column": "age",
+          "unit": "years",
+          "zero_sentinel_as_missing": false,
+          "n_train": 614,
+          "n_non_missing": 614,
+          "n_missing": 0,
+          "n_native_missing": 0,
+          "n_zero_sentinel": 0,
+          "missing_rate": 0.0
+        }
+      }
+    }
+  },
+  "outputs": {
+    "summary_json": "v2_train_summary.json",
+    "labels_csv": "v2_train_labels.csv",
+    "missing_csv": "v2_train_missing.csv"
+  }
+}

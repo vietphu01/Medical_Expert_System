@@ -1,0 +1,5 @@
+dataset,split,schema_version,source_file,source_release,source_sha256,manifest_ref,seed,n_source_rows,n_source_cols,n_features,n_train,label,label_name,count,proportion
+cleveland,train,v2,processed.cleveland.data,"UCI Heart Disease #45, processed Cleveland subset (citation year 1989)",a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8,manifests/t04_split_manifest.json,42,303,14,4,242,0,negative,131,0.541322
+cleveland,train,v2,processed.cleveland.data,"UCI Heart Disease #45, processed Cleveland subset (citation year 1989)",a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8,manifests/t04_split_manifest.json,42,303,14,4,242,1,positive,111,0.458678
+pima,train,v1,diabetes.arff,"OpenML diabetes #37, version 1 (2014-04-06)",4eddd5b2b64679e8888348e306520a393d6a28e1ddc9643cfb76fc5d912d6d40,manifests/t04_split_manifest.json,42,768,9,3,614,0,negative,400,0.651466
+pima,train,v1,diabetes.arff,"OpenML diabetes #37, version 1 (2014-04-06)",4eddd5b2b64679e8888348e306520a393d6a28e1ddc9643cfb76fc5d912d6d40,manifests/t04_split_manifest.json,42,768,9,3,614,1,positive,214,0.348534

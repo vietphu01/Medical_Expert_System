@@ -58,13 +58,23 @@ def load_cleveland(path):
     )
 
 
-def load_pima(path):
+def load_cleveland_v2(path):
+    """Load processed.cleveland.data with the V2 feature schema including thalach."""
+    return _load(
+        path, "cleveland", CLEVELAND_COLUMNS,
+        {"age": "age", "trestbps": "bp", "chol": "chol", "thalach": "thalach"},
+        {"0": 0, "1": 1, "2": 1, "3": 1, "4": 1},
+        units={"age": "years", "bp": "mmHg", "chol": "mg/dL", "thalach": None},
+    )
+
+
+def load_pima(path, *, convert_zero_sentinels=True):
     """Load the dense ARFF distributed as OpenML diabetes #37 version 1."""
     return _load(
         path, "pima", PIMA_COLUMNS,
         {"plas": "glucose", "mass": "bmi", "age": "age"},
         PIMA_LABELS, units={"glucose": None, "bmi": "kg/m²", "age": "years"},
-        zero_sentinels=("plas", "mass"),
+        zero_sentinels=("plas", "mass") if convert_zero_sentinels else (),
     )
 
 
