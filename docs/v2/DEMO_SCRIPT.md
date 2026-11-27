@@ -16,6 +16,7 @@ export DEMO_DB="$DEMO_DB_DIR/history.sqlite"
 # 2) (Tùy chọn) Kiểm tra nhanh trước giờ lên trình bày
 MEDICAL_HISTORY_DB="$DEMO_DB_DIR/test.sqlite" .venv/bin/python -B -m unittest discover -s tests -q
 node --check medical_expert/web/static/workspace.js
+node --check medical_expert/web/static/assistant.js
 
 # 3) Khởi động website demo với mô hình V1 đã khóa và DB tạm
 MEDICAL_HISTORY_DB="$DEMO_DB" \
@@ -174,3 +175,14 @@ Khi tập và khi bảo vệ, hai thành viên **đổi vai ít nhất một lư
 - [ ] **Tập chạy demo trực tiếp 5–7 phút và đổi vai 2 người** (ghi ngày tập, thời lượng thực tế, người dẫn từng phần, ca suy luận và bảng thực nghiệm đã đổi vai giải thích).
 - [ ] **Ghi nhận số giờ công thực tế** của từng thành viên cho từng ngày (so với ước lượng 5–6 giờ/người/ngày trong [STATUS.md](STATUS.md)).
 - [ ] **Chốt danh sách lỗi còn mở và quyết định phần ngày 4 (`V2-07` trợ lý)** vào cuối [REVIEW.md](REVIEW.md) và [STATUS.md](STATUS.md).
+
+## 8. Lượt tập có trợ lý ngày 4
+
+Tạo DB tạm mới bằng mục 1 để chuyên gia số 1 còn đủ giờ cho các bước đặt lịch và thử xung đột. Từ trang chủ chọn **Mở trợ lý hội thoại**.
+
+1. Bấm **Nhập chỉ số & Suy luận** và chọn **Tiểu đường**. Nhập glucose `90`, BMI `25` và tuổi `45,5`. Trợ lý yêu cầu tuổi nguyên. Nhập `45`, gõ `sửa BMI 26`, kiểm tra bản tóm tắt rồi bấm **Chạy suy luận**. Đối chiếu `14,3%` ML, `5,0%` luật và `18,6%` kết hợp. Bấm **Xem chi tiết đầy đủ trong Suy luận**. Kết quả mở từ cùng trace và số dòng lịch sử giữ nguyên khi chỉ chuyển màn hình.
+2. Quay lại **Trợ lý** và chọn **Suy luận nhóm bệnh khác** rồi chọn **Tim mạch**. Nhập tuổi `60`, huyết áp `135`, rồi thử cholesterol `900`. Trợ lý hỏi lại cholesterol. Bấm **Chưa biết**, chạy suy luận và mở chi tiết để đối chiếu trung vị ML `243 mg/dL` với fact luật **Chưa biết**. Quay lại **Trợ lý**, gõ `Glucose OGTT là gì?` và mở liên kết tới mục kiến thức về phép đo.
+3. Quay lại **Trợ lý** và chọn **Đặt lịch chuyên gia mẫu**, chuyên gia số 1 và giờ trống đầu tiên. Kiểm tra tên người và giờ UTC+7. Gõ `Hướng dẫn tôi cách xác nhận`, kiểm tra trợ lý vẫn chờ xác nhận rồi bấm **Đổi ý / Hủy**. Bấm **Xem lại giờ trống** để kiểm tra giờ đó vẫn còn. Chọn lại giờ đó, bấm **Xác nhận đặt lịch** để nhận một mã `LH-…`, rồi tra mã trong trợ lý.
+4. Bắt đầu lượt đặt mới cho chuyên gia số 1, chọn giờ trống đầu tiên và dừng ở bước xác nhận. Chạy lệnh đua 201/409 ở mục 5 trên cùng DB tạm. Quay lại trợ lý và bấm **Xác nhận đặt lịch**. Trợ lý báo xung đột, tải giờ còn lại và chờ một lần xác nhận mới. Chọn giờ khác, kiểm tra thông tin và xác nhận để nhận mã thứ hai của trợ lý.
+
+Sau lượt này, DB tạm có ba lịch hẹn nếu bắt đầu từ DB mới. Hai lịch đến từ các lần xác nhận trong trợ lý và một lịch đến từ lệnh đua ở mục 5. Thử tra lại mã đầu tiên sau khi khởi động Flask trên cùng DB. Partner thực hiện lại lượt kiểm và ghi nhận kết quả vào [phiếu nghiệm thu](REVIEW.md).

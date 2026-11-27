@@ -31,3 +31,5 @@ Mốc nộp chính là cuối ngày 3. Bạn phụ trách sản phẩm và hệ 
 ## Phần thêm ngày 4
 
 - [ ] **V2-07 · Bạn triển khai, partner kiểm tra · Trợ lý có hướng dẫn.** Bắt đầu sau khi luồng suy luận và đặt lịch trực tiếp đạt kiểm tra ngày 3. Nhập ca 5 qua trợ lý cho cùng trace với form. Chọn chưa biết hoặc sửa được chỉ số, hỏi lại khi nhập lỗi. Tra lịch, đổi ý trước xác nhận, xác nhận đặt, rồi thử tình huống giờ vừa bị lấy. Đối chiếu số lịch được ghi và tập lại demo có trợ lý.
+  - [x] Hoàn tất phần kỹ thuật tại `ab3f9c4`. Đạt 115 kiểm thử và chạy thử giao diện trên Chrome 1280px và 390px với SQLite tạm. [Bằng chứng](STATUS.md)
+  - [ ] Partner kiểm tra độc lập và hai thành viên tập lại [lượt demo có trợ lý](DEMO_SCRIPT.md#8-lượt-tập-có-trợ-lý-ngày-4).
