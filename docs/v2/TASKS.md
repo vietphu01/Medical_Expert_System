@@ -24,7 +24,7 @@ Mốc nộp chính là cuối ngày 3. Bạn phụ trách sản phẩm và hệ 
 - [x] V2-03 · Đặt lịch trực tiếp.
 - [x] V2-04 · Thí nghiệm Cleveland 3 và 4 đặc trưng.
 - [x] V2-05 · Hình và bảng số trên website. Đã giao đủ cả phần hình V1 và hình A/B Cleveland V2.
-- [ ] V2-06 · Tích hợp, kịch bản và vấn đáp.
+- [ ] V2-06 · Tích hợp, kịch bản và vấn đáp. *(Phần kỹ thuật tích hợp E2E, bộ test 111/111, Chrome CDP và [kịch bản demo](DEMO_SCRIPT.md) đã đạt tại `4e7d68e`; giữ mở chờ hai sinh viên tập đổi vai 5–7 phút và ghi giờ công thực tế.)*
 
 **Nhánh thiếu nguồn.** Hết ngày 1, nếu thiếu Cleveland đúng phiên bản, partner ghi tên tệp và trở ngại vào STATUS, chuyển sang hình V1 và luyện giải thích. Có thể dùng số đếm train đã công bố với dẫn nguồn, ghi rõ phần missing chưa đo nếu thiếu dữ liệu gốc. Khi đánh giá mốc ngày 3, ghi riêng “đã bàn giao demo” và “thực nghiệm chờ nguồn” nếu đúng thực tế.
 
