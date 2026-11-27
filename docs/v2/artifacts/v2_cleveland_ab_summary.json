@@ -1,0 +1,377 @@
+{
+  "task": "V2-04",
+  "run_id": "v2-cleveland-ab-seed42",
+  "dataset": "cleveland",
+  "split": "train_cv_5fold",
+  "holdout_untouched": true,
+  "seed": 42,
+  "n_folds": 5,
+  "n_train": 242,
+  "n_oof_predictions_per_variant": 242,
+  "n_oof_predictions_total": 484,
+  "model": "gaussian_nb",
+  "model_name": "Gaussian Naive Bayes",
+  "model_config": {},
+  "threshold": 0.5,
+  "preprocessing": "median then population standardization, fitted only on fold train",
+  "source": {
+    "file": "processed.cleveland.data",
+    "release": "UCI Heart Disease #45, processed Cleveland subset (citation year 1989)",
+    "record_url": "https://archive.ics.uci.edu/dataset/45/heart+disease",
+    "download_url": "https://archive.ics.uci.edu/static/public/45/heart+disease.zip",
+    "archive_member": "processed.cleveland.data",
+    "license": "CC BY 4.0",
+    "terms_status": "verified",
+    "sha256": "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8",
+    "verified_release_sha256": "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8",
+    "t03_metadata_sha256": "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8",
+    "t04_split_manifest_sha256": "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8",
+    "t10_lock_sha256": "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8",
+    "matches_verified_release": true,
+    "matches_t03_metadata": true,
+    "matches_t04_split_manifest": true,
+    "matches_t10_lock": true,
+    "split_manifest_sha256": "dd8f0de93721fb17930bdbfc073a131abc8086e9ab649891ab51f9ef026a8c3e",
+    "t10_lock_split_manifest_sha256": "dd8f0de93721fb17930bdbfc073a131abc8086e9ab649891ab51f9ef026a8c3e"
+  },
+  "manifests": {
+    "metadata_manifest": "manifests/t03_dataset_metadata.json",
+    "metadata_manifest_sha256": "56e7946a3f8718ff162f1ab22dec155f0ed8be5edf99741687108dccbfe92e37",
+    "split_manifest": "manifests/t04_split_manifest.json",
+    "split_manifest_sha256": "dd8f0de93721fb17930bdbfc073a131abc8086e9ab649891ab51f9ef026a8c3e",
+    "t10_lock": "manifests/t10_lock.json",
+    "t10_lock_sha256": "f5b7702cd728997b38499f46c494b5d3116a68c7df11228e37219cead2b53458",
+    "t06_metrics": "results/t06-cv-seed42/metrics.csv",
+    "t06_metrics_sha256": "a37d9aa2f38b4a9f671e643d3ff36832c38c508889f0fa0b0b07e90d36b7c057"
+  },
+  "variants": {
+    "cleveland_a_3f": {
+      "label": "Variant A (V1 3 features)",
+      "schema_version": "v1",
+      "feature_order": [
+        "age",
+        "bp",
+        "chol"
+      ],
+      "feature_sources": {
+        "age": "age",
+        "bp": "trestbps",
+        "chol": "chol"
+      },
+      "feature_units": {
+        "age": "years",
+        "bp": "mmHg",
+        "chol": "mg/dL"
+      }
+    },
+    "cleveland_b_4f": {
+      "label": "Variant B (V2 4 features + thalach)",
+      "schema_version": "v2",
+      "feature_order": [
+        "age",
+        "bp",
+        "chol",
+        "thalach"
+      ],
+      "feature_sources": {
+        "age": "age",
+        "bp": "trestbps",
+        "chol": "chol",
+        "thalach": "thalach"
+      },
+      "feature_units": {
+        "age": "years",
+        "bp": "mmHg",
+        "chol": "mg/dL",
+        "thalach": null
+      },
+      "added_feature": {
+        "feature": "thalach",
+        "source_column": "thalach",
+        "unit": null,
+        "availability_note": "Requires exercise stress test (maximum heart rate achieved)"
+      }
+    }
+  },
+  "t06_baseline_verification": {
+    "reference_file": "results/t06-cv-seed42/metrics.csv",
+    "reference_sha256": "a37d9aa2f38b4a9f671e643d3ff36832c38c508889f0fa0b0b07e90d36b7c057",
+    "tolerance": 1e-12,
+    "passed": true,
+    "expected_mean_f1": 0.5868464868464869,
+    "actual_mean_f1": 0.5868464868464869,
+    "abs_diff_mean_f1": 0.0,
+    "expected_std_f1": 0.026310313952983316,
+    "actual_std_f1": 0.026310313952983316,
+    "abs_diff_std_f1": 0.0,
+    "max_abs_diff": 0.0,
+    "folds": {
+      "cv_fold_1": {
+        "expected_f1": 0.6363636363636364,
+        "actual_f1": 0.6363636363636364,
+        "abs_diff": 0.0,
+        "within_tolerance": true
+      },
+      "cv_fold_2": {
+        "expected_f1": 0.5714285714285714,
+        "actual_f1": 0.5714285714285714,
+        "abs_diff": 0.0,
+        "within_tolerance": true
+      },
+      "cv_fold_3": {
+        "expected_f1": 0.5909090909090909,
+        "actual_f1": 0.5909090909090909,
+        "abs_diff": 0.0,
+        "within_tolerance": true
+      },
+      "cv_fold_4": {
+        "expected_f1": 0.5641025641025641,
+        "actual_f1": 0.5641025641025641,
+        "abs_diff": 0.0,
+        "within_tolerance": true
+      },
+      "cv_fold_5": {
+        "expected_f1": 0.5714285714285714,
+        "actual_f1": 0.5714285714285714,
+        "abs_diff": 0.0,
+        "within_tolerance": true
+      }
+    }
+  },
+  "folds": [
+    {
+      "fold": 1,
+      "split": "cv_fold_1",
+      "n_val": 49,
+      "f1_a": 0.6363636363636364,
+      "f1_b": 0.7111111111111111,
+      "delta_f1": 0.07474747474747478,
+      "recall_a": 0.6363636363636364,
+      "recall_b": 0.7272727272727273,
+      "delta_recall": 0.09090909090909094,
+      "precision_a": 0.6363636363636364,
+      "precision_b": 0.6956521739130435,
+      "accuracy_a": 0.673469387755102,
+      "accuracy_b": 0.7346938775510204,
+      "roc_auc_a": 0.7239057239057239,
+      "roc_auc_b": 0.8215488215488216,
+      "fp_a": 8,
+      "fp_b": 7,
+      "fn_a": 8,
+      "fn_b": 6,
+      "tp_a": 14,
+      "tp_b": 16,
+      "tn_a": 19,
+      "tn_b": 20,
+      "winner": "B"
+    },
+    {
+      "fold": 2,
+      "split": "cv_fold_2",
+      "n_val": 49,
+      "f1_a": 0.5714285714285714,
+      "f1_b": 0.6511627906976745,
+      "delta_f1": 0.07973421926910307,
+      "recall_a": 0.5217391304347826,
+      "recall_b": 0.6086956521739131,
+      "delta_recall": 0.08695652173913049,
+      "precision_a": 0.631578947368421,
+      "precision_b": 0.7,
+      "accuracy_a": 0.6326530612244898,
+      "accuracy_b": 0.6938775510204082,
+      "roc_auc_a": 0.6822742474916388,
+      "roc_auc_b": 0.7240802675585284,
+      "fp_a": 7,
+      "fp_b": 6,
+      "fn_a": 11,
+      "fn_b": 9,
+      "tp_a": 12,
+      "tp_b": 14,
+      "tn_a": 19,
+      "tn_b": 20,
+      "winner": "B"
+    },
+    {
+      "fold": 3,
+      "split": "cv_fold_3",
+      "n_val": 48,
+      "f1_a": 0.5909090909090909,
+      "f1_b": 0.6530612244897959,
+      "delta_f1": 0.06215213358070493,
+      "recall_a": 0.5909090909090909,
+      "recall_b": 0.7272727272727273,
+      "delta_recall": 0.13636363636363635,
+      "precision_a": 0.5909090909090909,
+      "precision_b": 0.5925925925925926,
+      "accuracy_a": 0.625,
+      "accuracy_b": 0.6458333333333334,
+      "roc_auc_a": 0.6590909090909091,
+      "roc_auc_b": 0.743006993006993,
+      "fp_a": 9,
+      "fp_b": 11,
+      "fn_a": 9,
+      "fn_b": 6,
+      "tp_a": 13,
+      "tp_b": 16,
+      "tn_a": 17,
+      "tn_b": 15,
+      "winner": "B"
+    },
+    {
+      "fold": 4,
+      "split": "cv_fold_4",
+      "n_val": 48,
+      "f1_a": 0.5641025641025641,
+      "f1_b": 0.5789473684210527,
+      "delta_f1": 0.014844804318488558,
+      "recall_a": 0.5,
+      "recall_b": 0.5,
+      "delta_recall": 0.0,
+      "precision_a": 0.6470588235294118,
+      "precision_b": 0.6875,
+      "accuracy_a": 0.6458333333333334,
+      "accuracy_b": 0.6666666666666666,
+      "roc_auc_a": 0.6346153846153846,
+      "roc_auc_b": 0.6940559440559441,
+      "fp_a": 6,
+      "fp_b": 5,
+      "fn_a": 11,
+      "fn_b": 11,
+      "tp_a": 11,
+      "tp_b": 11,
+      "tn_a": 20,
+      "tn_b": 21,
+      "winner": "B"
+    },
+    {
+      "fold": 5,
+      "split": "cv_fold_5",
+      "n_val": 48,
+      "f1_a": 0.5714285714285714,
+      "f1_b": 0.4878048780487805,
+      "delta_f1": -0.08362369337979092,
+      "recall_a": 0.5454545454545454,
+      "recall_b": 0.45454545454545453,
+      "delta_recall": -0.09090909090909088,
+      "precision_a": 0.6,
+      "precision_b": 0.5263157894736842,
+      "accuracy_a": 0.625,
+      "accuracy_b": 0.5625,
+      "roc_auc_a": 0.6101398601398601,
+      "roc_auc_b": 0.6433566433566433,
+      "fp_a": 8,
+      "fp_b": 9,
+      "fn_a": 10,
+      "fn_b": 12,
+      "tp_a": 12,
+      "tp_b": 10,
+      "tn_a": 18,
+      "tn_b": 17,
+      "winner": "A"
+    }
+  ],
+  "summary": {
+    "cleveland_a_3f": {
+      "f1_mean": 0.5868464868464869,
+      "f1_std": 0.026310313952983316,
+      "recall_mean": 0.5588932806324111,
+      "recall_std": 0.049104209816535314,
+      "precision_mean": 0.621182099634112,
+      "precision_std": 0.02178676085152877,
+      "accuracy_mean": 0.640391156462585,
+      "accuracy_std": 0.018206812938892602,
+      "roc_auc_mean": 0.6620052250487033,
+      "roc_auc_std": 0.039220447991149245,
+      "pooled": {
+        "tp": 62,
+        "fp": 38,
+        "fn": 49,
+        "tn": 93,
+        "n": 242,
+        "positives": 111,
+        "negatives": 131,
+        "accuracy": 0.640495867768595,
+        "precision": 0.62,
+        "recall": 0.5585585585585585,
+        "f1": 0.5876777251184834
+      }
+    },
+    "cleveland_b_4f": {
+      "f1_mean": 0.616417474553683,
+      "f1_std": 0.07676209356332073,
+      "recall_mean": 0.6035573122529645,
+      "recall_std": 0.11275288113628734,
+      "precision_mean": 0.640412111195864,
+      "precision_std": 0.06946096354520638,
+      "accuracy_mean": 0.6607142857142858,
+      "accuracy_std": 0.05740331292743985,
+      "roc_auc_mean": 0.725209733905386,
+      "roc_auc_std": 0.058770273077622906,
+      "pooled": {
+        "tp": 67,
+        "fp": 38,
+        "fn": 44,
+        "tn": 93,
+        "n": 242,
+        "positives": 111,
+        "negatives": 131,
+        "accuracy": 0.6611570247933884,
+        "precision": 0.638095238095238,
+        "recall": 0.6036036036036037,
+        "f1": 0.6203703703703703
+      }
+    },
+    "comparison_b_minus_a": {
+      "mean_delta_f1": 0.029570987707196083,
+      "std_delta_f1": 0.061071584476002215,
+      "min_delta_f1": -0.08362369337979092,
+      "max_delta_f1": 0.07973421926910307,
+      "mean_delta_recall": 0.04466403162055338,
+      "std_delta_recall": 0.08088389828897674,
+      "mean_delta_roc_auc": 0.06320450885668272,
+      "fold_outcomes": {
+        "b_wins": 4,
+        "b_losses": 1,
+        "ties": 0
+      },
+      "pooled_delta": {
+        "tp": 5,
+        "fp": 0,
+        "fn": -5,
+        "tn": 0,
+        "recall": 0.04504504504504514,
+        "f1": 0.032692645251886976
+      }
+    }
+  },
+  "predictions_recomputation_verification": {
+    "passed": true,
+    "tolerance": 1e-12,
+    "total_rows": 484,
+    "rows_per_variant": {
+      "cleveland_a_3f": 242,
+      "cleveland_b_4f": 242
+    },
+    "exact_train_id_match": true,
+    "holdout_ids_present": 0,
+    "paired_fold_and_label_match": true,
+    "per_fold_metrics_match": true,
+    "aggregate_cv_metrics_match": true,
+    "max_abs_diff": 0.0,
+    "folds_csv_match": true
+  },
+  "conclusion": {
+    "direction": "mixed_improvement",
+    "deployment_recommendation": "do_not_deploy_without_independent_evaluation",
+    "availability_constraint": "Chỉ số thalach (nhịp tim tối đa đạt được trong nghiệm pháp gắng sức) đòi hỏi người dùng phải có kết quả nghiệm pháp gắng sức, không sẵn có trên phiếu khám thường quy như tuổi, huyết áp lúc nghỉ và cholesterol toàn phần.",
+    "scope_limitation": "Kết luận chỉ áp dụng cho đánh giá phát triển trên 5-fold CV của 242 ca train Cleveland (seed 42); tập holdout T10 không được sử dụng. Bằng chứng train/CV chưa đủ để đưa cấu hình 4 đặc trưng vào luồng suy luận website nếu chưa có vòng đánh giá độc lập.",
+    "summary_vi": "Trên 5-fold CV của 242 mẫu train Cleveland (Gaussian NB, ngưỡng ≥ 0,5): A (3 đặc trưng) đạt F1 0.5868 ± 0.0263, recall trung bình 0.5589 (ngoài fold: TP=62, FP=38, FN=49, TN=93); B (thêm thalach) đạt F1 0.6164 ± 0.0768, recall trung bình 0.6036 (ngoài fold: TP=67, FP=38, FN=44, TN=93); chênh lệch ghép cặp B − A là +0.0296 (TP +5, FN -5, FP +0). F1 trung bình tăng +0.0296, nhưng hiệu quả không nhất quán giữa các fold (B tăng trên 4 fold, giảm trên 1 fold, hòa 0 fold; độ lệch chuẩn F1 tăng từ 0.0263 lên 0.0768, mức chênh lệch từng fold dao động từ -0.0836 đến +0.0797). Chỉ số thalach (nhịp tim tối đa đạt được trong nghiệm pháp gắng sức) đòi hỏi người dùng phải có kết quả nghiệm pháp gắng sức, không sẵn có trên phiếu khám thường quy như tuổi, huyết áp lúc nghỉ và cholesterol toàn phần. Kết luận chỉ áp dụng cho đánh giá phát triển trên 5-fold CV của 242 ca train Cleveland (seed 42); tập holdout T10 không được sử dụng. Bằng chứng train/CV chưa đủ để đưa cấu hình 4 đặc trưng vào luồng suy luận website nếu chưa có vòng đánh giá độc lập.",
+    "summary_en": "Across 5-fold CV on 242 Cleveland train samples (Gaussian NB, threshold >= 0.5): Variant A (3 features) achieved F1 0.5868 ± 0.0263, mean recall 0.5589 (pooled OOF: TP=62, FP=38, FN=49, TN=93); Variant B (+thalach) achieved F1 0.6164 ± 0.0768, mean recall 0.6036 (pooled OOF: TP=67, FP=38, FN=44, TN=93); paired mean delta B - A = +0.0296 (TP +5, FN -5, FP +0). Mean F1 increased by +0.0296, but fold-level behavior was mixed (4 wins, 1 loss, 0 ties; F1 std moved from 0.0263 to 0.0768, fold deltas ranged from -0.0836 to +0.0797). Because thalach requires an exercise stress test and this evaluation is restricted to train/CV development data (T10 holdout untouched), Variant B must not be deployed into the inference flow without an independent evaluation protocol."
+  },
+  "reproduction_command": ".venv/bin/python -B -m scripts.v2_cleveland_ab --cleveland /path/to/processed.cleveland.data --seed 42 --run-id v2-cleveland-ab-seed42",
+  "outputs": {
+    "folds_csv": "v2_cleveland_ab_folds.csv",
+    "metrics_csv": "v2_cleveland_ab_metrics.csv",
+    "summary_json": "v2_cleveland_ab_summary.json"
+  }
+}
