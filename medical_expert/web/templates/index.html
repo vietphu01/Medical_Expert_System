@@ -16,6 +16,7 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230f6f62'/%3E%3Cpath d='M12 6v12M6 12h12' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="{{ url_for('static', filename='workspace.css') }}">
     <script defer src="{{ url_for('static', filename='workspace.js') }}"></script>
+    <script defer src="{{ url_for('static', filename='assistant.js') }}"></script>
 </head>
 <body>
 <a href="#mainContent" id="skipToMain" class="skip-link visually-hidden">Bỏ qua đến nội dung chính</a>
@@ -39,6 +40,7 @@
             <a href="#workspace" data-view-link="workspace">Suy luận</a>
             <a href="#models" data-view-link="models">Thực nghiệm <span class="nav-count" id="modelCountBadge" hidden></span></a>
             <a href="#experts" data-view-link="experts">Chuyên gia &amp; lịch</a>
+            <a href="#assistant" data-view-link="assistant">Trợ lý</a>
             <a href="#history" data-view-link="history">Lịch sử <span class="nav-count" id="historyCountBadge" hidden></span></a>
             <button type="button" class="nav-all-btn" id="viewAllToggle" aria-pressed="false">Xem toàn trang</button>
         </nav>
@@ -163,6 +165,17 @@
                     <p>Chọn chuyên gia mẫu, xem giờ trống theo giờ Việt Nam (UTC+7), xác nhận đặt lịch và tra cứu lại bằng mã hẹn.</p>
                 </article>
             </div>
+
+            <article class="home-assistant-banner">
+                <div class="home-assistant-copy">
+                    <h3>Trợ lý có hướng dẫn</h3>
+                    <p>Nhập từng chỉ số, đọc kết quả suy luận hoặc đặt lịch chuyên gia mẫu.</p>
+                </div>
+                <a href="#assistant" id="homeAssistantBtn" class="cta-secondary" data-view-link="assistant">
+                    <span>Mở trợ lý hội thoại</span>
+                    <span aria-hidden="true">→</span>
+                </a>
+            </article>
         </section>
     </section>
 
@@ -1180,6 +1193,105 @@
             <a href="#home" class="ghost-btn" data-view-link="home">Về trang chủ</a>
             <a href="#workspace" class="ghost-btn" data-view-link="workspace">Mở bàn suy luận</a>
             <a href="#knowledge" class="ghost-btn" data-view-link="knowledge">Đọc kiến thức tham chiếu</a>
+        </footer>
+    </section>
+
+    <section id="assistant" class="panel wide view-section" data-view="assistant" aria-labelledby="assistantTitle" hidden>
+        <header class="section-head">
+            <div>
+                <h2 id="assistantTitle" tabindex="-1">Trợ lý hội thoại có hướng dẫn</h2>
+            </div>
+            <div class="assistant-head-actions">
+                <span class="status-pill is-live" id="assistantModeBadge">Sẵn sàng</span>
+                <button type="button" class="ghost-btn" id="assistantResetBtn">Cuộc thoại mới</button>
+            </div>
+        </header>
+
+        <div class="demo-disclaimer assistant-disclaimer">
+            <span class="disclaimer-badge">Sản phẩm học tập · Không thay thế bác sĩ · Dữ liệu lịch demo</span>
+            <p>Trợ lý chạy cục bộ, không gọi API ngoài. Phạm vi hỗ trợ gồm hướng dẫn nhập chỉ số, giải thích kết quả và đặt lịch mẫu. Không tư vấn kê đơn.</p>
+        </div>
+
+        <div class="assistant-layout">
+            <div class="assistant-chat-shell">
+                <div
+                    id="assistantMessages"
+                    class="assistant-messages"
+                    role="log"
+                    aria-live="polite"
+                    aria-relevant="additions"
+                    aria-label="Nội dung hội thoại trợ lý"
+                    tabindex="0"
+                ></div>
+
+                <div
+                    id="assistantQuickReplies"
+                    class="assistant-quick-replies"
+                    role="group"
+                    aria-label="Lựa chọn nhanh của trợ lý"
+                ></div>
+
+                <form id="assistantForm" class="assistant-composer" novalidate>
+                    <label for="assistantInput" class="visually-hidden">Nhập chỉ số, lệnh sửa hoặc câu hỏi cho trợ lý</label>
+                    <p id="assistantInputHint" class="assistant-input-hint">Chọn một luồng gợi ý bên trên hoặc nhập trực tiếp (ví dụ: tiểu đường, đặt lịch, glucose OGTT là gì, mã LH-…).</p>
+                    <div class="assistant-input-row">
+                        <input
+                            type="text"
+                            id="assistantInput"
+                            name="message"
+                            class="assistant-input"
+                            autocomplete="off"
+                            aria-describedby="assistantInputHint"
+                            placeholder="Nhập câu trả lời, chỉ số (ví dụ: 90, chưa biết, sửa bmi) hoặc câu hỏi…"
+                        >
+                        <button type="submit" id="assistantSendBtn" class="cta-primary assistant-send-btn">Gửi</button>
+                    </div>
+                </form>
+            </div>
+
+            <aside class="assistant-sidebar" aria-labelledby="assistantContextTitle">
+                <div class="assistant-side-card">
+                    <h3 id="assistantContextTitle">Trạng thái phiên hiện tại</h3>
+                    <div id="assistantContextSummary" class="assistant-context-body">
+                        <p class="assistant-side-empty">Chưa chọn luồng. Hãy bắt đầu nhập chỉ số suy luận hoặc đặt lịch chuyên gia mẫu.</p>
+                    </div>
+                </div>
+
+                <div class="assistant-side-card">
+                    <h3 id="assistantShortcutsTitle">Lối tắt thao tác</h3>
+                    <div class="assistant-shortcut-list">
+                        <button type="button" class="assistant-shortcut-btn" id="assistantStartDxBtn">
+                            <strong>Luồng 1 · Chỉ số &amp; Suy luận</strong>
+                            <span>Hỏi từng trường theo schema, hỗ trợ Chưa biết &amp; sửa chỉ số</span>
+                        </button>
+                        <button type="button" class="assistant-shortcut-btn" id="assistantStartBookBtn">
+                            <strong>Luồng 2 · Đặt lịch chuyên gia mẫu</strong>
+                            <span>Xem giờ trống UTC+7, xác nhận tường minh, xử lý 409</span>
+                        </button>
+                        <button type="button" class="assistant-shortcut-btn" id="assistantStartLookupBtn">
+                            <strong>Tra cứu mã lịch hẹn</strong>
+                            <span>Mở lại lịch đã đặt bằng mã <code>LH-…</code> từ SQLite</span>
+                        </button>
+                    </div>
+                </div>
+
+                <details class="assistant-side-details">
+                    <summary>Kiến thức có nguồn &amp; phạm vi hỗ trợ</summary>
+                    <div class="assistant-side-details-body">
+                        <ul class="assistant-link-list">
+                            <li><a href="#knowledgeMeasurements" class="assistant-inline-link" data-assistant-anchor="#knowledgeMeasurements">1. Nhận biết tên phép đo (Cleveland, Pima OGTT, ILPD, CKD)</a></li>
+                            <li><a href="#knowledgeInterpretation" class="assistant-inline-link" data-assistant-anchor="#knowledgeInterpretation">2. Cách đọc điểm hỗ trợ, xử lý null &amp; giới hạn quần thể</a></li>
+                        </ul>
+                    </div>
+                </details>
+            </aside>
+        </div>
+
+        <footer class="section-actions">
+            <a href="#workspace" class="ghost-btn" data-view-link="workspace">Mở bàn suy luận trực tiếp</a>
+            <a href="#experts" class="ghost-btn" data-view-link="experts">Mở lịch chuyên gia trực tiếp</a>
+            <a href="#knowledge" class="ghost-btn" data-view-link="knowledge">Đọc kiến thức có nguồn</a>
+            <a href="#history" class="ghost-btn" data-view-link="history">Xem lịch sử SQLite</a>
         </footer>
     </section>
 

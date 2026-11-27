@@ -75,7 +75,7 @@ const METRIC_LABELS = {
     recall: "Recall (%)",
 };
 
-const VALID_VIEWS = ["home", "knowledge", "workspace", "models", "experts", "history"];
+const VALID_VIEWS = ["home", "knowledge", "workspace", "models", "experts", "assistant", "history"];
 const DATASET_VIEWS = new Set(["workspace", "models"]);
 const VIEW_TITLES = {
     home: "Trang chủ",
@@ -83,6 +83,7 @@ const VIEW_TITLES = {
     workspace: "Suy luận",
     models: "Thực nghiệm",
     experts: "Chuyên gia & lịch",
+    assistant: "Trợ lý",
     history: "Lịch sử",
 };
 const VIEW_HEADING_IDS = {
@@ -91,6 +92,7 @@ const VIEW_HEADING_IDS = {
     workspace: "workspaceTitle",
     models: "modelsTitle",
     experts: "expertsTitle",
+    assistant: "assistantTitle",
     history: "historyTitle",
 };
 
@@ -128,6 +130,7 @@ let currentExpertSlots = [];
 let pendingSlot = null;
 let bookingInFlight = false;
 let hasConfirmedBooking = false;
+let expertsSlotsDirty = false;
 
 function make(tag, text, className) {
     const el = document.createElement(tag);
@@ -498,8 +501,16 @@ function applyViewLayout(view, allMode) {
         const pageLabel = showAllViews ? "Toàn trang" : (VIEW_TITLES[targetView] || "Trang chủ");
         document.title = pageLabel + " · Hệ chuyên gia y khoa";
     }
-    if ((showAllViews || targetView === "experts") && byId("expertList") && !expertsLoaded && !expertsLoading) {
-        loadExperts();
+    if (showAllViews || targetView === "experts") {
+        if (byId("expertList") && !expertsLoaded && !expertsLoading) {
+            loadExperts();
+        } else if (expertsSlotsDirty && expertsLoaded && selectedExpertId != null && !bookingInFlight) {
+            expertsSlotsDirty = false;
+            loadExpertSlots(selectedExpertId, {preserveStatus: true});
+        }
+    }
+    if (showAllViews || targetView === "assistant") {
+        globalThis.MedicalAssistant?.onViewActivated?.();
     }
 }
 
@@ -516,7 +527,7 @@ function runViewTransition(host, update, onDone) {
     onDone?.();
 }
 
-function switchView(view, {allMode = false, focusHeading = false, updateHash = true} = {}) {
+function switchView(view, {allMode = false, focusHeading = false, updateHash = true, onDone = null} = {}) {
     const targetView = normalizeView(view);
     const update = () => {
         applyViewLayout(targetView, allMode);
@@ -525,8 +536,10 @@ function switchView(view, {allMode = false, focusHeading = false, updateHash = t
         }
     };
     const focusTarget = () => {
-        if (!focusHeading) return;
-        byId(VIEW_HEADING_IDS[targetView])?.focus?.({preventScroll: !allMode});
+        if (focusHeading) {
+            byId(VIEW_HEADING_IDS[targetView])?.focus?.({preventScroll: !allMode});
+        }
+        onDone?.();
     };
 
     runViewTransition(document, update, focusTarget);
@@ -538,6 +551,47 @@ function switchView(view, {allMode = false, focusHeading = false, updateHash = t
             } else if (window.history?.replaceState) {
                 window.history.replaceState(null, "", nextHash);
             }
+        }
+    }
+}
+
+function navigateToHash(rawHash, {focusHeading = true} = {}) {
+    const resolved = resolveHashTarget(rawHash);
+    if (resolved.view === null) {
+        focusMainContent();
+        return;
+    }
+    const targetHash = "#" + (resolved.anchorId || resolved.view);
+    const update = () => {
+        applyViewLayout(resolved.view, false);
+        if (resolved.anchorId) {
+            const anchorEl = byId(resolved.anchorId);
+            const hiddenCard = anchorEl?.closest?.(".v2-fig-card");
+            if (hiddenCard && hiddenCard.hidden) applyV2ExperimentFilter("all");
+            anchorEl?.scrollIntoView?.({block: "start"});
+        } else if (typeof window !== "undefined") {
+            window.scrollTo?.(0, 0);
+        }
+    };
+    const focusTarget = () => {
+        if (!focusHeading) return;
+        if (resolved.anchorId) {
+            const anchorEl = byId(resolved.anchorId);
+            const heading = anchorEl?.querySelector?.("h2, h3, h4") || byId(VIEW_HEADING_IDS[resolved.view]);
+            if (heading) {
+                if (!heading.hasAttribute?.("tabindex")) heading.setAttribute?.("tabindex", "-1");
+                heading.focus?.({preventScroll: true});
+            }
+        } else {
+            byId(VIEW_HEADING_IDS[resolved.view])?.focus?.({preventScroll: true});
+        }
+    };
+    runViewTransition(document, update, focusTarget);
+    if (typeof window !== "undefined" && window.location?.hash !== targetHash) {
+        if (window.history?.pushState) {
+            window.history.pushState({view: resolved.view, anchorId: resolved.anchorId}, "", targetHash);
+        } else if (window.history?.replaceState) {
+            window.history.replaceState(null, "", targetHash);
         }
     }
 }
@@ -952,6 +1006,7 @@ async function start() {
     });
 
     document.addEventListener("keydown", event => {
+        if (event.target?.closest?.("#assistant")) return;
         if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && (currentView === "workspace" || showAllViews)) {
             const form = byId("diagnosisForm");
             if (form && !form.inert) {
@@ -1000,6 +1055,7 @@ async function start() {
     if (byId("expertList") && !expertsLoaded && !expertsLoading) {
         loadExperts();
     }
+    globalThis.MedicalAssistant?.init?.();
 }
 
 function setSubmitStale(isStale) {
@@ -2934,6 +2990,93 @@ function initBookingUI() {
         event.preventDefault();
         lookupAppointment(byId("lookupCodeInput")?.value || "");
     });
+}
+
+function openDiagnosisInWorkspace(diseaseKey, inputs, trace) {
+    const disease = diseases[diseaseKey];
+    if (!disease) {
+        switchView("workspace", {allMode: false, focusHeading: true});
+        return false;
+    }
+    cancelPendingDiagnosis();
+    whyExpanded = false;
+    const techDetails = byId("techDetails");
+    if (techDetails) techDetails.open = false;
+    if (diseaseKey !== currentDisease) {
+        selectDisease(diseaseKey, {transition: false});
+    }
+    fillFormInputs(inputs || {});
+    updatePresetHighlight(null);
+    if (trace) {
+        renderTrace(trace, disease, {preserveWhy: false});
+        const empty = byId("emptyState");
+        const section = byId("resultSection");
+        const stale = byId("staleNotice");
+        if (empty) empty.hidden = true;
+        if (section) {
+            section.hidden = false;
+            section.classList?.remove("is-stale");
+        }
+        if (stale) stale.hidden = true;
+        setSubmitStale(false);
+    }
+    switchView("workspace", {
+        allMode: false,
+        focusHeading: !trace,
+        onDone: trace ? () => {
+            byId("outputTitle")?.focus?.({preventScroll: false});
+        } : null,
+    });
+    return true;
+}
+
+async function syncAfterBooking({expertId} = {}) {
+    expertsSlotsDirty = true;
+    if (expertsLoaded && selectedExpertId != null && (expertId == null || selectedExpertId === expertId) && !bookingInFlight) {
+        expertsSlotsDirty = false;
+        return await loadExpertSlots(selectedExpertId, {preserveStatus: true});
+    }
+    return false;
+}
+
+function openAppointmentInExperts(code) {
+    switchView("experts", {allMode: false, focusHeading: true});
+    if (code) {
+        const input = byId("lookupCodeInput");
+        if (input) input.value = code;
+        lookupAppointment(code);
+    }
+}
+
+const MedicalWorkspace = {
+    byId,
+    make,
+    numberFormat,
+    scoreFormat,
+    mathFormat,
+    factLabels,
+    DATASET_INPUT_NOTES,
+    fetchJson: (...args) => fetchJson(...args),
+    getDiseases: () => diseases,
+    setDiseases: catalog => { if (catalog && typeof catalog === "object") diseases = catalog; },
+    getExpertsCatalog: () => expertsCatalog,
+    loadHistory: () => loadHistory(),
+    syncAfterBooking: opts => syncAfterBooking(opts),
+    openDiagnosisInWorkspace: (d, i, t) => openDiagnosisInWorkspace(d, i, t),
+    openAppointmentInExperts: code => openAppointmentInExperts(code),
+    navigateToHash: (hash, opts) => navigateToHash(hash, opts),
+    switchView: (view, opts) => switchView(view, opts),
+    formatVietnamSlotTime: iso => formatVietnamSlotTime(iso),
+    cleanFieldLabel: field => cleanFieldLabel(field),
+    getFieldUnit: (field, dataset) => getFieldUnit(field, dataset),
+    formatFieldGuidance: (field, dataset, kind) => formatFieldGuidance(field, dataset, kind),
+    showToast: msg => showToast(msg),
+    prefersReducedMotion: () => prefersReducedMotion(),
+};
+
+globalThis.MedicalWorkspace = MedicalWorkspace;
+if (typeof window !== "undefined") {
+    window.MedicalWorkspace = MedicalWorkspace;
 }
 
 document.addEventListener("DOMContentLoaded", start);

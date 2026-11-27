@@ -149,7 +149,7 @@ class V2NavigationHtmlAndApiTests(unittest.TestCase):
         home = by_id(dom, 'home')
         self.assertIsNotNone(home)
         self.assertNotIn('hidden', home.attrs)
-        for hidden_id in ('knowledge', 'datasetContext', 'workspace', 'models', 'experts', 'history'):
+        for hidden_id in ('knowledge', 'datasetContext', 'workspace', 'models', 'experts', 'assistant', 'history'):
             node = by_id(dom, hidden_id)
             self.assertIsNotNone(node, f'Missing #{hidden_id}')
             self.assertIn('hidden', node.attrs, f'#{hidden_id} should start hidden when #home is default')
@@ -170,11 +170,11 @@ class V2NavigationHtmlAndApiTests(unittest.TestCase):
         self.assertIn('không phải tư vấn', home_text)
         self.assertIn('dữ liệu demo', home_text)
 
-        # Quick links to Knowledge, Workspace, Models, Experts, History
+        # Quick links to Knowledge, Workspace, Models, Experts, Assistant, History
         quick_targets = {a.attrs.get('data-view-link') for a in find_all(home, lambda n: n.tag == 'a')}
-        self.assertTrue({'knowledge', 'workspace', 'models', 'experts', 'history'}.issubset(quick_targets))
+        self.assertTrue({'knowledge', 'workspace', 'models', 'experts', 'assistant', 'history'}.issubset(quick_targets))
 
-    def test_header_nav_reaches_all_six_views_and_preserves_shell_controls(self):
+    def test_header_nav_reaches_all_seven_views_and_preserves_shell_controls(self):
         dom = self.get_dom()
         nav = next((n for n in dom.walk() if n.tag == 'nav' and 'view-nav' in n.classes), None)
         self.assertIsNotNone(nav)
@@ -188,6 +188,7 @@ class V2NavigationHtmlAndApiTests(unittest.TestCase):
                 ('#workspace', 'workspace'),
                 ('#models', 'models'),
                 ('#experts', 'experts'),
+                ('#assistant', 'assistant'),
                 ('#history', 'history'),
             ],
         )
@@ -198,6 +199,7 @@ class V2NavigationHtmlAndApiTests(unittest.TestCase):
         label_by_view = {a.attrs['data-view-link']: a.text() for a in nav_links}
         self.assertIn('Thực nghiệm', label_by_view['models'])
         self.assertIn('Chuyên gia & lịch', label_by_view['experts'])
+        self.assertIn('Trợ lý', label_by_view['assistant'])
 
         for required_id in (
             'skipToMain', 'mainContent', 'viewAllToggle', 'themeToggle', 'glossaryTrigger',
