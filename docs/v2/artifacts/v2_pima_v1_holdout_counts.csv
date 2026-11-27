@@ -1,0 +1,3 @@
+dataset,version,split,subset,n_holdout,variant,variant_label,tp,fn,fp,tn,f1,recall,precision,accuracy,roc_auc,coverage
+pima,v1_locked,holdout_test,all,154,ml,"Chỉ ML (KNN, V1)",24,30,19,81,0.4948453608247423,0.4444444444444444,0.5581395348837209,0.6818181818181818,0.7479629629629629,0.3246753246753247
+pima,v1_locked,holdout_test,all,154,combined_new,Kết hợp mới (ML + Luật V1),40,14,31,69,0.64,0.7407407407407407,0.5633802816901409,0.7077922077922078,0.788425925925926,0.3246753246753247

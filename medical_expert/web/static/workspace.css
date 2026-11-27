@@ -3945,6 +3945,436 @@ pre#treeRules {
     color: var(--danger);
 }
 
+/* ===== V2-05 Matplotlib Experiments & Accompanying Tables ===== */
+.v2-exp-section {
+    margin-top: 26px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: 18px;
+    scroll-margin-top: calc(var(--mast-offset, 84px) + 14px);
+}
+
+.v2-exp-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.v2-exp-head h3 {
+    font-size: 1.16rem;
+    letter-spacing: -.015em;
+    color: var(--ink);
+}
+
+.status-pill.is-pending {
+    background: var(--mod-soft);
+    color: var(--mod-accent);
+    border-color: color-mix(in srgb, var(--mod-accent) 32%, transparent);
+}
+
+.v2-exp-toolbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+}
+
+.v2-repro-box {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+    flex: 1 1 320px;
+}
+
+.v2-repro-label {
+    font-size: .76rem;
+    font-weight: 640;
+    color: var(--muted);
+}
+
+.v2-repro-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.v2-repro-row code {
+    font-family: var(--font-mono);
+    font-size: .78rem;
+    padding: 5px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    overflow-x: auto;
+    max-width: 100%;
+    white-space: nowrap;
+}
+
+.v2-repro-row .copy-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.v2-exp-filters {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    flex-wrap: wrap;
+}
+
+.v2-exp-filters button {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: .78rem;
+    font-weight: 620;
+    padding: 6px 10px;
+    border-radius: 7px;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.v2-exp-filters button:hover {
+    color: var(--ink);
+    background: var(--surface-3);
+}
+
+.v2-exp-filters button[aria-pressed="true"] {
+    background: var(--brand);
+    color: var(--brand-ink);
+}
+
+.v2-fig-card {
+    display: grid;
+    gap: 14px;
+    padding: 18px;
+    border-radius: 15px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    min-width: 0;
+    scroll-margin-top: calc(var(--mast-offset, 84px) + 14px);
+}
+
+.v2-fig-card[hidden] {
+    display: none;
+}
+
+.v2-fig-head {
+    display: grid;
+    gap: 8px;
+}
+
+.v2-fig-num {
+    display: inline-flex;
+    align-items: center;
+    font-size: .71rem;
+    font-weight: 740;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--brand-soft);
+    color: var(--brand);
+    width: fit-content;
+    margin-bottom: 4px;
+}
+
+.v2-fig-num.is-v2 {
+    background: var(--conflict-soft);
+    color: var(--conflict-accent);
+}
+
+.v2-fig-num.is-neutral {
+    background: var(--surface-3);
+    color: var(--muted);
+}
+
+.v2-fig-head h4 {
+    font-size: 1.03rem;
+    letter-spacing: -.012em;
+    color: var(--ink);
+}
+
+.v2-meta-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.v2-meta-pill {
+    font-size: .77rem;
+    line-height: 1.35;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+}
+
+.v2-meta-pill strong {
+    color: var(--ink);
+    font-weight: 660;
+}
+
+.v2-meta-pill.is-warn {
+    border-color: color-mix(in srgb, var(--mod-accent) 34%, var(--line));
+    background: color-mix(in srgb, var(--mod-soft) 55%, var(--surface));
+}
+
+.v2-meta-pill.is-v2 {
+    border-color: color-mix(in srgb, var(--conflict-accent) 30%, var(--line));
+    background: color-mix(in srgb, var(--conflict-soft) 55%, var(--surface));
+}
+
+/* Forced-light figure stage so white Matplotlib PNGs remain crisp in dark mode */
+.v2-fig-frame {
+    color-scheme: only light;
+    background: var(--surface-light);
+    color: var(--ink-light);
+    accent-color: var(--brand-light);
+    border: 1px solid var(--line-strong);
+    border-radius: 13px;
+    padding: 12px;
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    box-shadow: 0 2px 10px -4px rgb(16 42 41 / 0.14);
+}
+
+.v2-fig-frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+.v2-fig-caption {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-top: 10px;
+    border-top: 1px solid var(--line-light);
+    font-size: .8rem;
+    line-height: 1.48;
+    color: var(--muted-light);
+}
+
+.v2-caption-grid {
+    display: grid;
+    gap: 4px;
+    flex: 1 1 360px;
+    min-width: 0;
+}
+
+.v2-caption-grid strong {
+    color: var(--ink-light);
+}
+
+.v2-fig-open {
+    flex: 0 0 auto;
+    color: var(--brand-light);
+    border-color: var(--line-strong-light);
+    background: var(--surface-2-light);
+    font-size: .78rem;
+    padding: 6px 11px;
+    text-decoration: none;
+}
+
+.v2-fig-open:hover {
+    background: var(--brand-soft-light);
+    border-color: var(--brand-light);
+    color: var(--brand-hover-light);
+}
+
+.v2-highlights {
+    margin: 0;
+    padding-left: 1.15rem;
+    display: grid;
+    gap: 5px;
+    font-size: .85rem;
+    line-height: 1.5;
+    color: var(--ink);
+}
+
+.v2-highlights li::marker {
+    color: var(--brand);
+}
+
+.v2-table-block {
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    min-width: 0;
+}
+
+.v2-table-block h5 {
+    font-size: .86rem;
+    font-weight: 680;
+    color: var(--ink);
+}
+
+.v2-table-scroll {
+    max-inline-size: 100%;
+    background: var(--surface);
+}
+
+.v2-data-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    min-inline-size: 560px;
+    font-size: .82rem;
+}
+
+.v2-data-table thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: var(--surface-2);
+}
+
+.v2-data-table thead th:first-child {
+    inset-inline-start: 0;
+    z-index: 3;
+    border-right: 1px solid var(--line);
+}
+
+.v2-data-table tbody th,
+.v2-data-table tfoot th {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 640;
+    text-align: left;
+    border-right: 1px solid var(--line);
+}
+
+.v2-data-table tbody tr.chosen th,
+.v2-data-table tbody tr.chosen td {
+    background: color-mix(in srgb, var(--brand-soft) 72%, var(--surface));
+}
+
+.v2-data-table tbody tr.is-baseline-row th,
+.v2-data-table tbody tr.is-baseline-row td {
+    color: var(--muted);
+    background: var(--surface-2);
+}
+
+.v2-data-table tbody tr.is-adverse-row th,
+.v2-data-table tbody tr.is-adverse-row td {
+    background: color-mix(in srgb, var(--high-soft) 58%, var(--surface));
+}
+
+.v2-data-table tr.v2-summary-row th,
+.v2-data-table tr.v2-summary-row td {
+    background: var(--surface-2);
+    font-weight: 700;
+    border-top: 1.5px solid var(--line-strong);
+    border-bottom: 0;
+}
+
+.v2-val-good {
+    color: var(--neg-accent);
+    font-weight: 700;
+}
+
+.v2-val-adverse {
+    color: var(--high-accent);
+    font-weight: 700;
+}
+
+.v2-conclusion-box {
+    padding: 12px 14px;
+    border-radius: 11px;
+    border: 1px solid color-mix(in srgb, var(--conflict-accent) 28%, var(--line));
+    background: color-mix(in srgb, var(--conflict-soft) 45%, var(--surface));
+    display: grid;
+    gap: 5px;
+    font-size: .84rem;
+    line-height: 1.52;
+}
+
+.v2-conclusion-box strong {
+    color: var(--conflict-accent);
+}
+
+.v2-pending-notice {
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px dashed color-mix(in srgb, var(--mod-accent) 55%, var(--line));
+    background: color-mix(in srgb, var(--mod-soft) 55%, var(--surface));
+    display: grid;
+    gap: 6px;
+    font-size: .85rem;
+    line-height: 1.5;
+}
+
+.v2-pending-notice strong {
+    color: var(--mod-accent);
+}
+
+.v2-pending-note {
+    font-size: .8rem;
+    color: var(--muted);
+}
+
+.v2-train-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: start;
+    gap: 14px;
+}
+
+.v2-train-grid .v2-data-table {
+    min-inline-size: 520px;
+}
+
+.v2-fig-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    flex-wrap: wrap;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+    font-size: .76rem;
+    color: var(--muted);
+}
+
+.v2-fig-footer strong {
+    color: var(--ink);
+}
+
+.v2-fig-footer code {
+    font-family: var(--font-mono);
+    font-size: .74rem;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    word-break: break-all;
+}
+
 /* ===== View Transitions & Reduced Motion ===== */
 @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*),
@@ -3975,6 +4405,7 @@ pre#treeRules {
     .home-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .knowledge-grid { grid-template-columns: 1fr; }
     .experts-layout { grid-template-columns: 1fr; }
+    .v2-train-grid { grid-template-columns: 1fr; }
     .dataset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .columns { grid-template-columns: 1fr; }
 }
@@ -3999,6 +4430,8 @@ pre#treeRules {
     .fact-body-grid { grid-template-columns: 1fr; }
     .fuzzy-curve-figure { max-width: 170px; }
     .waiting-blueprint { grid-template-columns: 1fr; }
+    .v2-fig-card { padding: 13px; }
+    .v2-fig-frame { padding: 8px; }
 }
 
 @media (max-width: 520px) {
@@ -4015,6 +4448,11 @@ pre#treeRules {
     .tab-icon { display: none; }
     .panel { padding: 15px; border-radius: 14px; }
     .knowledge-card, .experts-subpanel { padding: 13px 14px; }
+    .v2-exp-toolbar { padding: 10px 11px; }
+    .v2-exp-filters { width: 100%; }
+    .v2-exp-filters button { flex: 1 1 auto; text-align: center; padding: 6px 8px; font-size: .75rem; }
+    .v2-data-table th, .v2-data-table td { padding: 8px 9px; font-size: .78rem; }
+    .v2-fig-open { width: 100%; text-align: center; }
     .slot-list { grid-template-columns: 1fr; }
     .booking-meta-list > div { grid-template-columns: 1fr; gap: 2px; }
     .booking-actions { flex-direction: column; align-items: stretch; }

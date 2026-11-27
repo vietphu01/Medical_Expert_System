@@ -1,6 +1,8 @@
+import json
 import os
 from contextlib import closing
 from math import isfinite
+from pathlib import Path
 import re
 
 from flask import Flask, render_template, request, jsonify
@@ -22,6 +24,11 @@ from medical_expert.ml.runtime import NAMES, load_run
 
 app = Flask(__name__)
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_V2_ARTIFACTS_DIR = REPO_ROOT / 'docs/v2/artifacts'
+V2_CHARTS_MANIFEST_NAME = 'v2_charts_manifest.json'
+V2_REPRODUCTION_CMD = '.venv/bin/python -B -m scripts.v2_build_charts'
+
 DATASET_BY_DISEASE = {
     'heart': 'cleveland', 'diabetes': 'pima', 'liver': 'ilpd', 'kidney': 'ckd',
 }
@@ -39,8 +46,52 @@ except (ValueError, OSError) as error:
 def unavailable():
     return jsonify(errors={'model': 'Mô hình chưa sẵn sàng. Hãy huấn luyện hoặc cấu hình MEDICAL_MODEL_RUN hợp lệ.'}), 503
 
-# ===== DATABASE =====
+# ===== DATABASE & V2 ARTIFACTS =====
 app.config['DATABASE'] = os.environ.get('MEDICAL_HISTORY_DB', 'medical_history.db')
+app.config['V2_ARTIFACTS_DIR'] = os.environ.get('MEDICAL_V2_ARTIFACTS_DIR', str(DEFAULT_V2_ARTIFACTS_DIR))
+
+
+def load_v2_experiments():
+    manifest_path = Path(app.config['V2_ARTIFACTS_DIR']) / V2_CHARTS_MANIFEST_NAME
+    fallback = {
+        'available': False,
+        'task': 'V2-05',
+        'mode': 'missing',
+        'reproduction_command': V2_REPRODUCTION_CMD,
+        'libraries': {},
+        'figures': [],
+        'figures_by_id': {},
+        'train_data_reference': {
+            'status': 'missing',
+            'labels_csv': None,
+            'missing_csv': None,
+            'labels': [],
+            'missing': [],
+        },
+    }
+    if not manifest_path.exists():
+        return fallback
+    try:
+        data = json.loads(manifest_path.read_text(encoding='utf-8'))
+    except (OSError, json.JSONDecodeError) as error:
+        app.logger.warning('V2 charts manifest unavailable: %s', error)
+        return fallback
+    if not isinstance(data, dict):
+        return fallback
+    figures = [fig for fig in data.get('figures', []) if isinstance(fig, dict)] if isinstance(data.get('figures'), list) else []
+    data['available'] = True
+    data['figures'] = figures
+    data['figures_by_id'] = {
+        fig['id']: fig for fig in figures if isinstance(fig.get('id'), str) and fig['id']
+    }
+    if not isinstance(data.get('reproduction_command'), str) or not data['reproduction_command'].strip():
+        data['reproduction_command'] = V2_REPRODUCTION_CMD
+    if not isinstance(data.get('libraries'), dict):
+        data['libraries'] = {}
+    if not isinstance(data.get('train_data_reference'), dict):
+        data['train_data_reference'] = dict(fallback['train_data_reference'])
+    return data
+
 
 def init_db():
     with closing(sqlite3.connect(app.config['DATABASE'], timeout=10.0)) as conn, conn:
@@ -53,7 +104,16 @@ init_db()
 
 # ===== API =====
 @app.route('/')
-def home(): return render_template('index.html')
+def home():
+    return render_template('index.html', v2_experiments=load_v2_experiments())
+
+
+@app.route('/api/experiments/v2')
+def api_v2_experiments():
+    data = load_v2_experiments()
+    if not data.get('available'):
+        return jsonify(errors={'experiments': 'Chưa có manifest đồ thị V2. Hãy chạy scripts.v2_build_charts.'}), 404
+    return jsonify({k: v for k, v in data.items() if k != 'figures_by_id'})
 
 @app.route('/api/diseases')
 def list_diseases():

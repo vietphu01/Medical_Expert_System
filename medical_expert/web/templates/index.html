@@ -613,6 +613,462 @@
                 <pre id="treeRules" role="region" aria-label="Quy tắc cây quyết định dạng thô" tabindex="0" hidden></pre>
             </div>
         </details>
+
+        {% set v2_exp = v2_experiments or {} %}
+        {% set v2_figs = v2_exp.get('figures_by_id', {}) %}
+        {% set fig1 = v2_figs.get('pima_v1_model_selection') %}
+        {% set fig2 = v2_figs.get('pima_v1_rule_impact') %}
+        {% set fig3 = v2_figs.get('cleveland_v2_ab_folds') %}
+        {% set train_ref = v2_exp.get('train_data_reference', {}) %}
+        {% set v2_cmd = v2_exp.get('reproduction_command', '.venv/bin/python -B -m scripts.v2_build_charts') %}
+
+        <section id="v2Experiments" class="v2-exp-section" aria-labelledby="v2ExperimentsTitle">
+            <header class="v2-exp-head">
+                <div>
+                    <span class="kicker">Đồ thị pandas &amp; Matplotlib · Tái lập cục bộ (không cần Internet)</span>
+                    <h3 id="v2ExperimentsTitle">Bằng chứng thực nghiệm V1 &amp; đối chứng Cleveland V2</h3>
+                </div>
+                {% if v2_exp.get('mode') == 'full' %}
+                <span class="status-pill is-live" id="v2ExperimentsModeBadge">Đủ 3 hình · V1 + Cleveland V2</span>
+                {% elif v2_exp.get('mode') == 'v1_only' %}
+                <span class="status-pill is-pending" id="v2ExperimentsModeBadge">Đã giao phần V1 · Cleveland V2 chờ nguồn</span>
+                {% else %}
+                <span class="status-pill is-pending" id="v2ExperimentsModeBadge">Chưa dựng đồ thị V2</span>
+                {% endif %}
+            </header>
+
+            <div class="v2-exp-toolbar">
+                <div class="v2-repro-box">
+                    <span class="v2-repro-label">
+                        Lệnh tái tạo bằng 1 dòng
+                        {% if v2_exp.get('libraries') %}
+                        (pandas {{ v2_exp['libraries'].get('pandas', '') }} · Matplotlib {{ v2_exp['libraries'].get('matplotlib', '') }})
+                        {% endif %}
+                    </span>
+                    <div class="v2-repro-row">
+                        <code id="v2ReproCmd">{{ v2_cmd }}</code>
+                        <div class="copy-wrap">
+                            <button type="button" class="copy-btn" command="--copy" commandfor="v2ReproCmd">Sao chép</button>
+                            <span class="copy-tip" role="status" aria-live="polite"></span>
+                        </div>
+                    </div>
+                </div>
+
+                {% if v2_exp.get('available') %}
+                <div class="v2-exp-filters" id="v2ExpFilterGroup" role="group" aria-label="Lọc nhóm đồ thị thực nghiệm">
+                    <button type="button" data-exp-filter="all" aria-pressed="true">Tất cả</button>
+                    <button type="button" data-exp-filter="v1" aria-pressed="false">V1 · Pima (Hình 1–2)</button>
+                    <button type="button" data-exp-filter="v2" aria-pressed="false">V2 · Cleveland (Hình 3)</button>
+                    <button type="button" data-exp-filter="train" aria-pressed="false">Dữ liệu train (V2-01)</button>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if not v2_exp.get('available') %}
+            <div class="v2-pending-notice" role="status">
+                <strong>Chưa tìm thấy manifest đồ thị V2.</strong>
+                <p>Chạy lệnh <code>{{ v2_cmd }}</code> từ thư mục gốc để dựng lại 3 hình Matplotlib và bảng nguồn CSV.</p>
+            </div>
+            {% endif %}
+
+            {% if fig1 %}
+            <article id="figPimaV1Selection" class="v2-fig-card" data-exp-group="v1" aria-labelledby="fig1Title">
+                <header class="v2-fig-head">
+                    <div>
+                        <span class="v2-fig-num">Hình 1 · Chọn mô hình V1</span>
+                        <h4 id="fig1Title">{{ fig1['title'] }}</h4>
+                    </div>
+                    <div class="v2-meta-pills">
+                        <span class="v2-meta-pill"><strong>Bộ dữ liệu:</strong> {{ fig1['dataset_label'] }}</span>
+                        <span class="v2-meta-pill"><strong>Phiên bản:</strong> {{ fig1['version'] }}</span>
+                        <span class="v2-meta-pill"><strong>Tập chia:</strong> {{ fig1['split'] }}</span>
+                    </div>
+                </header>
+
+                <figure class="v2-fig-frame">
+                    <img
+                        src="{{ fig1['image_url'] }}"
+                        alt="{{ fig1.get('alt_text') or fig1['title'] }}"
+                        {% if fig1.get('image_width') and fig1.get('image_height') %}
+                        width="{{ fig1['image_width'] }}"
+                        height="{{ fig1['image_height'] }}"
+                        {% endif %}
+                        decoding="async"
+                    >
+                    <figcaption class="v2-fig-caption">
+                        <div class="v2-caption-grid">
+                            <p><strong>Cách đọc trục:</strong> {{ fig1['axes_note'] }}</p>
+                            <p><strong>Chú giải:</strong> {{ fig1['legend_note'] }}</p>
+                        </div>
+                        <a class="ghost-btn v2-fig-open" href="{{ fig1['image_url'] }}" target="_blank" rel="noopener">Mở ảnh kích thước gốc ↗</a>
+                    </figcaption>
+                </figure>
+
+                {% if fig1.get('highlights') %}
+                <ul class="v2-highlights">
+                    {% for item in fig1['highlights'] %}
+                    <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+
+                <div class="v2-table-block">
+                    <h5 id="v2PimaCvTableTitle">Bảng số liệu nguồn Hình 1 · 5-fold CV Pima V1 (n = {{ fig1['n_samples'] }}, seed {{ fig1.get('seed', 42) }})</h5>
+                    <div class="table-scroll v2-table-scroll" role="region" aria-labelledby="v2PimaCvTableTitle" tabindex="0">
+                        <table id="v2PimaCvTable" class="v2-data-table">
+                            <caption class="visually-hidden">F1 lớp dương trung bình, độ lệch chuẩn và 5 fold CV trên Pima V1</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Mô hình</th>
+                                    <th scope="col">F1 CV ± std</th>
+                                    <th scope="col">Fold 1</th>
+                                    <th scope="col">Fold 2</th>
+                                    <th scope="col">Fold 3</th>
+                                    <th scope="col">Fold 4</th>
+                                    <th scope="col">Fold 5</th>
+                                    <th scope="col">ROC-AUC</th>
+                                    <th scope="col">TP / FP / FN / TN</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for m in fig1.get('models', []) %}
+                                <tr class="{% if m['is_selected'] %}chosen{% elif m['is_baseline'] %}is-baseline-row{% endif %}">
+                                    <th scope="row">
+                                        {{ m['model_name'] }}
+                                        {% if m['is_selected'] %}<span class="model-badge">Chọn V1</span>{% endif %}
+                                    </th>
+                                    <td>{{ '%.4f'|format(m['f1_mean']) }} ± {{ '%.4f'|format(m['f1_std']) }}</td>
+                                    {% for fv in m.get('f1_folds', []) %}
+                                    <td>{{ '%.4f'|format(fv) }}</td>
+                                    {% endfor %}
+                                    <td>{{ '%.4f'|format(m['roc_auc_mean']) if m['roc_auc_mean'] is not none else '—' }}</td>
+                                    <td>{{ m['tp_oof'] }} / {{ m['fp_oof'] }} / {{ m['fn_oof'] }} / {{ m['tn_oof'] }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <footer class="v2-fig-footer">
+                    <span><strong>Bảng nguồn CSV:</strong> <code>{{ fig1['source_csv'] }}</code>{% if fig1.get('upstream_source') and fig1['upstream_source'] != fig1['source_csv'] %} (từ <code>{{ fig1['upstream_source'] }}</code>){% endif %}</span>
+                    <span><strong>Tái tạo:</strong> <code>{{ v2_cmd }}</code></span>
+                </footer>
+            </article>
+            {% endif %}
+
+            {% if fig2 %}
+            <article id="figPimaV1RuleImpact" class="v2-fig-card" data-exp-group="v1" aria-labelledby="fig2Title">
+                <header class="v2-fig-head">
+                    <div>
+                        <span class="v2-fig-num">Hình 2 · Tác động luật V1</span>
+                        <h4 id="fig2Title">{{ fig2['title'] }}</h4>
+                    </div>
+                    <div class="v2-meta-pills">
+                        <span class="v2-meta-pill"><strong>Bộ dữ liệu:</strong> {{ fig2['dataset_label'] }}</span>
+                        <span class="v2-meta-pill is-warn"><strong>Phiên bản:</strong> {{ fig2['version'] }}</span>
+                        <span class="v2-meta-pill"><strong>Tập chia:</strong> {{ fig2['split'] }}</span>
+                    </div>
+                </header>
+
+                <figure class="v2-fig-frame">
+                    <img
+                        src="{{ fig2['image_url'] }}"
+                        alt="{{ fig2.get('alt_text') or fig2['title'] }}"
+                        {% if fig2.get('image_width') and fig2.get('image_height') %}
+                        width="{{ fig2['image_width'] }}"
+                        height="{{ fig2['image_height'] }}"
+                        {% endif %}
+                        decoding="async"
+                    >
+                    <figcaption class="v2-fig-caption">
+                        <div class="v2-caption-grid">
+                            <p><strong>Cách đọc trục:</strong> {{ fig2['axes_note'] }}</p>
+                            <p><strong>Chú giải:</strong> {{ fig2['legend_note'] }}</p>
+                        </div>
+                        <a class="ghost-btn v2-fig-open" href="{{ fig2['image_url'] }}" target="_blank" rel="noopener">Mở ảnh kích thước gốc ↗</a>
+                    </figcaption>
+                </figure>
+
+                {% if fig2.get('highlights') %}
+                <ul class="v2-highlights">
+                    {% for item in fig2['highlights'] %}
+                    <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+
+                {% set v2_ml = fig2.get('variants', {}).get('ml') %}
+                {% set v2_comb = fig2.get('variants', {}).get('combined_new') %}
+                {% set v2_delta = fig2.get('variants', {}).get('delta') %}
+                {% if v2_ml and v2_comb and v2_delta %}
+                {% set fn_cls = 'v2-val-good' if v2_delta['fn'] < 0 else ('v2-val-adverse' if v2_delta['fn'] > 0 else '') %}
+                {% set fp_cls = 'v2-val-adverse' if v2_delta['fp'] > 0 else ('v2-val-good' if v2_delta['fp'] < 0 else '') %}
+                {% set tp_cls = 'v2-val-good' if v2_delta['tp'] > 0 else ('v2-val-adverse' if v2_delta['tp'] < 0 else '') %}
+                {% set f1_cls = 'v2-val-good' if v2_delta['f1'] > 1e-12 else ('v2-val-adverse' if v2_delta['f1'] < -1e-12 else '') %}
+                <div class="v2-table-block">
+                    <h5 id="v2PimaHoldoutTableTitle">Bảng đếm holdout Pima V1 đã khóa (n = {{ fig2['n_samples'] }}, luật khớp {{ fig2.get('n_covered', 50) }}/{{ fig2['n_samples'] }} ca)</h5>
+                    <div class="table-scroll v2-table-scroll" role="region" aria-labelledby="v2PimaHoldoutTableTitle" tabindex="0">
+                        <table id="v2PimaHoldoutTable" class="v2-data-table">
+                            <caption class="visually-hidden">Bảng đếm FN, FP, TP, TN và chỉ số F1, Recall, Precision trên holdout Pima V1</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Cấu hình (V1 đã khóa)</th>
+                                    <th scope="col">FN (Bỏ sót)</th>
+                                    <th scope="col">FP (Dương giả)</th>
+                                    <th scope="col">TP</th>
+                                    <th scope="col">TN</th>
+                                    <th scope="col">F1 dương</th>
+                                    <th scope="col">Recall</th>
+                                    <th scope="col">Precision</th>
+                                    <th scope="col">Accuracy</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <th scope="row">{{ v2_ml['label'] }}</th>
+                                    <td>{{ v2_ml['fn'] }}</td>
+                                    <td>{{ v2_ml['fp'] }}</td>
+                                    <td>{{ v2_ml['tp'] }}</td>
+                                    <td>{{ v2_ml['tn'] }}</td>
+                                    <td>{{ '%.3f'|format(v2_ml['f1']) }}</td>
+                                    <td>{{ '%.3f'|format(v2_ml['recall']) }}</td>
+                                    <td>{{ '%.3f'|format(v2_ml['precision']) }}</td>
+                                    <td>{{ '%.3f'|format(v2_ml['accuracy']) }}</td>
+                                </tr>
+                                <tr class="chosen">
+                                    <th scope="row">{{ v2_comb['label'] }}</th>
+                                    <td class="{{ fn_cls }}">{{ v2_comb['fn'] }}</td>
+                                    <td class="{{ fp_cls }}">{{ v2_comb['fp'] }}</td>
+                                    <td class="{{ tp_cls }}">{{ v2_comb['tp'] }}</td>
+                                    <td>{{ v2_comb['tn'] }}</td>
+                                    <td class="{{ f1_cls }}">{{ '%.3f'|format(v2_comb['f1']) }}</td>
+                                    <td>{{ '%.3f'|format(v2_comb['recall']) }}</td>
+                                    <td>{{ '%.3f'|format(v2_comb['precision']) }}</td>
+                                    <td>{{ '%.3f'|format(v2_comb['accuracy']) }}</td>
+                                </tr>
+                                <tr class="v2-summary-row">
+                                    <th scope="row">Chênh lệch (Kết hợp − ML)</th>
+                                    <td class="{{ fn_cls }}">{{ '%+d'|format(v2_delta['fn']) }}</td>
+                                    <td class="{{ fp_cls }}">{{ '%+d'|format(v2_delta['fp']) }}</td>
+                                    <td class="{{ tp_cls }}">{{ '%+d'|format(v2_delta['tp']) }}</td>
+                                    <td>{{ '%+d'|format(v2_delta['tn']) }}</td>
+                                    <td class="{{ f1_cls }}">{{ '%+.3f'|format(v2_delta['f1']) }}</td>
+                                    <td>{{ '%+.3f'|format(v2_delta['recall']) }}</td>
+                                    <td>{{ '%+.3f'|format(v2_delta['precision']) }}</td>
+                                    <td>{{ '%+.3f'|format(v2_delta['accuracy']) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% endif %}
+
+                <footer class="v2-fig-footer">
+                    <span><strong>Bảng nguồn CSV:</strong> <code>{{ fig2['source_csv'] }}</code> (đối chiếu <code>{{ fig2.get('published_reference', 'docs/REVIEW.md') }}</code>{% if fig2.get('upstream_source') and fig2['upstream_source'] != fig2['source_csv'] %} &amp; <code>{{ fig2['upstream_source'] }}</code>{% endif %})</span>
+                    <span><strong>Tái tạo:</strong> <code>{{ v2_cmd }}</code></span>
+                </footer>
+            </article>
+            {% endif %}
+
+            {% if fig3 %}
+            <article id="figClevelandV2AB" class="v2-fig-card" data-exp-group="v2" aria-labelledby="fig3Title">
+                <header class="v2-fig-head">
+                    <div>
+                        <span class="v2-fig-num is-v2">Hình 3 · Đối chứng Cleveland V2</span>
+                        <h4 id="fig3Title">{{ fig3['title'] }}</h4>
+                    </div>
+                    <div class="v2-meta-pills">
+                        <span class="v2-meta-pill"><strong>Bộ dữ liệu:</strong> {{ fig3['dataset_label'] }}</span>
+                        <span class="v2-meta-pill is-v2"><strong>Phiên bản:</strong> {{ fig3['version'] }}</span>
+                        <span class="v2-meta-pill"><strong>Tập chia:</strong> {{ fig3['split'] }}</span>
+                    </div>
+                </header>
+
+                {% if fig3.get('status') == 'ready' and fig3.get('image_url') %}
+                <figure class="v2-fig-frame">
+                    <img
+                        src="{{ fig3['image_url'] }}"
+                        alt="{{ fig3.get('alt_text') or fig3['title'] }}"
+                        {% if fig3.get('image_width') and fig3.get('image_height') %}
+                        width="{{ fig3['image_width'] }}"
+                        height="{{ fig3['image_height'] }}"
+                        {% endif %}
+                        decoding="async"
+                    >
+                    <figcaption class="v2-fig-caption">
+                        <div class="v2-caption-grid">
+                            <p><strong>Cách đọc trục:</strong> {{ fig3['axes_note'] }}</p>
+                            <p><strong>Chú giải:</strong> {{ fig3['legend_note'] }}</p>
+                        </div>
+                        <a class="ghost-btn v2-fig-open" href="{{ fig3['image_url'] }}" target="_blank" rel="noopener">Mở ảnh kích thước gốc ↗</a>
+                    </figcaption>
+                </figure>
+
+                {% if fig3.get('highlights') %}
+                <ul class="v2-highlights">
+                    {% for item in fig3['highlights'] %}
+                    <li>{{ item }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+
+                {% set clev_sum = fig3.get('summary') or {} %}
+                {% set clev_pool = clev_sum.get('pooled') or {} %}
+                {% set clev_out = clev_sum.get('fold_outcomes') or {} %}
+                <div class="v2-table-block">
+                    <h5 id="v2ClevelandAbTableTitle">Bảng đối chứng 5 fold Cleveland V2 · F1, Recall, FP và FN (n = {{ clev_sum.get('n_train', 242) }} train)</h5>
+                    <div class="table-scroll v2-table-scroll" role="region" aria-labelledby="v2ClevelandAbTableTitle" tabindex="0">
+                        <table id="v2ClevelandAbTable" class="v2-data-table">
+                            <caption class="visually-hidden">Kết quả từng fold ghép cặp Variant A (3 đặc trưng) và Variant B (+thalach) trên 242 ca train Cleveland</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Fold</th>
+                                    <th scope="col">n_val</th>
+                                    <th scope="col">F1 A (3 biến)</th>
+                                    <th scope="col">F1 B (+thalach)</th>
+                                    <th scope="col">ΔF1 (B − A)</th>
+                                    <th scope="col">Recall A</th>
+                                    <th scope="col">Recall B</th>
+                                    <th scope="col">FP (A → B)</th>
+                                    <th scope="col">FN (A → B)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for f in fig3.get('folds', []) %}
+                                <tr class="{% if f['delta_f1'] < -1e-12 %}is-adverse-row{% endif %}">
+                                    <th scope="row">Fold {{ f['fold'] }} (<code>{{ f['split'] }}</code>)</th>
+                                    <td>{{ f['n_val'] }}</td>
+                                    <td>{{ '%.4f'|format(f['f1_a']) }}</td>
+                                    <td>{{ '%.4f'|format(f['f1_b']) }}</td>
+                                    <td class="{% if f['delta_f1'] < -1e-12 %}v2-val-adverse{% elif f['delta_f1'] > 1e-12 %}v2-val-good{% endif %}">{{ '%+.4f'|format(f['delta_f1']) }}</td>
+                                    <td>{{ '%.4f'|format(f['recall_a']) }}</td>
+                                    <td>{{ '%.4f'|format(f['recall_b']) }}</td>
+                                    <td>{{ f['fp_a'] }} → {{ f['fp_b'] }}</td>
+                                    <td>{{ f['fn_a'] }} → {{ f['fn_b'] }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            {% if clev_sum %}
+                            <tfoot>
+                                <tr class="v2-summary-row">
+                                    <th scope="row">Trung bình ± std / Gộp ngoài fold</th>
+                                    <td>{{ clev_sum['n_train'] }}</td>
+                                    <td>{{ '%.4f'|format(clev_sum['f1_a_mean']) }} ± {{ '%.4f'|format(clev_sum['f1_a_std']) }}</td>
+                                    <td>{{ '%.4f'|format(clev_sum['f1_b_mean']) }} ± {{ '%.4f'|format(clev_sum['f1_b_std']) }}</td>
+                                    <td>{{ '%+.4f'|format(clev_sum['mean_delta_f1']) }} ({{ clev_out.get('b_wins', 0) }}W/{{ clev_out.get('b_losses', 0) }}L/{{ clev_out.get('ties', 0) }}T)</td>
+                                    <td>{{ '%.4f'|format(clev_sum['recall_a_mean']) }}</td>
+                                    <td>{{ '%.4f'|format(clev_sum['recall_b_mean']) }}</td>
+                                    <td>{{ clev_pool.get('fp_a', 0) }} → {{ clev_pool.get('fp_b', 0) }} ({{ '%+d'|format(clev_pool.get('delta_fp', 0)) }})</td>
+                                    <td>{{ clev_pool.get('fn_a', 0) }} → {{ clev_pool.get('fn_b', 0) }} ({{ '%+d'|format(clev_pool.get('delta_fn', 0)) }})</td>
+                                </tr>
+                            </tfoot>
+                            {% endif %}
+                        </table>
+                    </div>
+                </div>
+
+                {% if clev_sum.get('conclusion_vi') %}
+                <div class="v2-conclusion-box" role="note" aria-label="Kết luận thực nghiệm Cleveland V2">
+                    <strong>Kết luận đối chứng Cleveland V2 (chỉ áp dụng trên train/CV):</strong>
+                    <p>{{ clev_sum['conclusion_vi'] }}</p>
+                </div>
+                {% endif %}
+                {% else %}
+                <div class="v2-pending-notice" id="v2ClevelandPendingNotice" role="status">
+                    <strong>Trạng thái: Chờ dữ liệu / kết quả Cleveland V2 (V2-04)</strong>
+                    <p>{{ fig3.get('pending_reason') or 'Chưa có bảng 5 fold Cleveland V2. Các biểu đồ V1 (Hình 1 và Hình 2) vẫn sẵn sàng.' }}</p>
+                    <p class="v2-pending-note">{{ fig3['axes_note'] }}</p>
+                </div>
+                {% endif %}
+
+                <footer class="v2-fig-footer">
+                    <span><strong>Bảng nguồn CSV:</strong> <code>{{ fig3.get('source_csv') or 'docs/v2/artifacts/v2_cleveland_ab_folds.csv' }}</code></span>
+                    <span><strong>Tái tạo:</strong> <code>{{ v2_cmd }}</code></span>
+                </footer>
+            </article>
+            {% endif %}
+
+            {% if train_ref.get('status') == 'ready' %}
+            <article id="v2TrainDataSummary" class="v2-fig-card v2-ref-card" data-exp-group="train" aria-labelledby="v2TrainDataTitle">
+                <header class="v2-fig-head">
+                    <div>
+                        <span class="v2-fig-num is-neutral">Tham chiếu V2-01 · pandas</span>
+                        <h4 id="v2TrainDataTitle">Phân bố nhãn &amp; giá trị thiếu trước điền thiếu trên tập train</h4>
+                    </div>
+                    <div class="v2-meta-pills">
+                        <span class="v2-meta-pill"><strong>Tập chia:</strong> Train (manifest T04, seed 42)</span>
+                        <span class="v2-meta-pill"><strong>Thời điểm đo:</strong> Trước điền thiếu (pre-imputation)</span>
+                    </div>
+                </header>
+
+                <div class="v2-train-grid">
+                    <div class="v2-table-block">
+                        <h5 id="v2TrainLabelsTableTitle">Số mẫu theo nhãn trên tập train</h5>
+                        <div class="table-scroll v2-table-scroll" role="region" aria-labelledby="v2TrainLabelsTableTitle" tabindex="0">
+                            <table id="v2TrainLabelsTable" class="v2-data-table">
+                                <caption class="visually-hidden">Số mẫu nhãn âm và nhãn dương trên tập train Cleveland và Pima</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Bộ dữ liệu</th>
+                                        <th scope="col">Phiên bản</th>
+                                        <th scope="col">Nhãn</th>
+                                        <th scope="col">Số ca / Mẫu số</th>
+                                        <th scope="col">Tỷ lệ</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in train_ref.get('labels', []) %}
+                                    <tr>
+                                        <th scope="row">{{ row['dataset']|upper }}</th>
+                                        <td><code>{{ row['schema_version'] }}</code> ({{ row['n_features'] }} biến)</td>
+                                        <td>{{ 'Dương (1)' if row['label'] == 1 else 'Âm (0)' }}</td>
+                                        <td>{{ row['count'] }} / {{ row['n_train'] }}</td>
+                                        <td>{{ '%.1f'|format(row['proportion'] * 100) }}%</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="v2-table-block">
+                        <h5 id="v2TrainMissingTableTitle">Giá trị thiếu theo đặc trưng (trước điền thiếu)</h5>
+                        <div class="table-scroll v2-table-scroll" role="region" aria-labelledby="v2TrainMissingTableTitle" tabindex="0">
+                            <table id="v2TrainMissingTable" class="v2-data-table">
+                                <caption class="visually-hidden">Số giá trị thiếu và sentinel 0 trên tập train Cleveland và Pima trước điền thiếu</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Bộ · Đặc trưng</th>
+                                        <th scope="col">Cột nguồn</th>
+                                        <th scope="col">Thiếu / Mẫu số</th>
+                                        <th scope="col">Gốc / Sentinel 0</th>
+                                        <th scope="col">Tỷ lệ thiếu</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in train_ref.get('missing', []) %}
+                                    <tr class="{% if row['n_missing'] > 0 %}is-adverse-row{% endif %}">
+                                        <th scope="row">{{ row['dataset']|upper }} · <code>{{ row['feature'] }}</code></th>
+                                        <td><code>{{ row['source_column'] }}</code>{% if row['unit'] %} ({{ row['unit'] }}){% else %} (chưa xác minh đơn vị){% endif %}</td>
+                                        <td>{{ row['n_missing'] }} / {{ row['n_train'] }}</td>
+                                        <td>{{ row['n_native_missing'] }} / {{ row['n_zero_sentinel'] }}</td>
+                                        <td>{{ '%.2f'|format(row['missing_rate'] * 100) }}%</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <footer class="v2-fig-footer">
+                    <span><strong>Bảng nguồn CSV:</strong> <code>{{ train_ref['labels_csv'] }}</code> &amp; <code>{{ train_ref['missing_csv'] }}</code></span>
+                    <span><strong>Tái tạo:</strong> <code>{{ train_ref.get('reproduction_command', '.venv/bin/python -B -m scripts.v2_train_summary') }}</code></span>
+                </footer>
+            </article>
+            {% endif %}
+        </section>
     </section>
 
     <section id="experts" class="panel wide view-section" data-view="experts" aria-labelledby="expertsTitle" hidden>

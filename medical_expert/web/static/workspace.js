@@ -551,7 +551,10 @@ function syncFromHash() {
     }
     applyViewLayout(resolved.view, false);
     if (resolved.anchorId) {
-        byId(resolved.anchorId)?.scrollIntoView?.({block: "start"});
+        const anchorEl = byId(resolved.anchorId);
+        const hiddenCard = anchorEl?.closest?.(".v2-fig-card");
+        if (hiddenCard && hiddenCard.hidden) applyV2ExperimentFilter("all");
+        anchorEl?.scrollIntoView?.({block: "start"});
     } else if (typeof window !== "undefined") {
         window.scrollTo?.(0, 0);
     }
@@ -901,6 +904,7 @@ async function start() {
     initModelTableSorting();
     initChartMetricSwitcher();
     initTreeControls();
+    initV2ExperimentControls();
 
     byId("homeDemoBtn")?.addEventListener("click", () => {
         loadSamplePreset("c5", {autoRun: false, exitAllMode: true});
@@ -2063,6 +2067,28 @@ function initTreeControls() {
             item.setAttribute("aria-pressed", String(item === btn));
         }
         if (currentModelData?.tree_rules) renderTreeCards(currentModelData.tree_rules, currentTreeFilter);
+    });
+}
+
+function applyV2ExperimentFilter(filter = "all") {
+    const target = filter || "all";
+    const group = byId("v2ExpFilterGroup");
+    for (const btn of group?.querySelectorAll?.("button[data-exp-filter]") || []) {
+        btn.setAttribute("aria-pressed", String(btn.dataset.expFilter === target));
+    }
+    const host = byId("v2Experiments");
+    for (const card of host?.querySelectorAll?.(".v2-fig-card[data-exp-group]") || []) {
+        card.hidden = target !== "all" && card.dataset.expGroup !== target;
+    }
+}
+
+function initV2ExperimentControls() {
+    const group = byId("v2ExpFilterGroup");
+    if (!group) return;
+    group.addEventListener("click", event => {
+        const btn = event.target.closest?.("button[data-exp-filter]");
+        if (!btn) return;
+        applyV2ExperimentFilter(btn.dataset.expFilter || "all");
     });
 }
 
