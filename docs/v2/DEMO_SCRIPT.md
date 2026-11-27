@@ -26,6 +26,8 @@ MEDICAL_HISTORY_DB="$DEMO_DB" \
 
 Mở trình duyệt tại `http://127.0.0.1:5000` (trên màn hình rộng `1280px` hoặc thu hẹp `390px` khi cần kiểm responsive).
 
+Khi demo từ bản checkout mới, trỏ `MEDICAL_MODEL_RUN` tới thư mục T06 đã huấn luyện có `models.json`. Git theo dõi mã và biểu đồ, còn artifact mô hình được tạo khi chạy [quy trình huấn luyện T06](../tasks/T06_TRAINING.md). Bộ kiểm thử có fixture riêng khi thiếu artifact. Dùng mô hình T06 để đối chiếu các điểm số của ca mẫu trong kịch bản.
+
 > **Lệnh tái tạo 3 biểu đồ Matplotlib (nếu giảng viên yêu cầu chạy lại tại chỗ):**
 >
 > ```bash
