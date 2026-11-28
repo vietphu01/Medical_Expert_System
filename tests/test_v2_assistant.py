@@ -1127,7 +1127,7 @@ for (const id of ['assistantModeBadge', 'assistantResetBtn', 'assistantMessages'
 let observedBusyDuringFetch = null;
 let failSlots = false;
 let releaseBooking;
-const bookingGate = new Promise(resolve => { releaseBooking = resolve; });
+let bookingGate = new Promise(resolve => { releaseBooking = resolve; });
 let bookingPosts = 0;
 const ctx = vm.createContext({
     window: {location: {hash: ''}, history: {pushState() {}, replaceState() {}}, scrollTo() {}, matchMedia() { return {matches: false}; }, addEventListener() {}},
@@ -1222,6 +1222,51 @@ vm.runInContext(fs.readFileSync(asstPath, 'utf8'), ctx);
     await asst.triggerAction('book_confirm_yes');
     assert.equal(bookingPosts, 1);
 
+    // Finish the old conflict's cross-view refresh while a new confirmation is still writing.
+    await asst.submitText('đặt lịch');
+    await asst.submitText('1');
+    const [contestedSlot, replacementSlot] = asst.getState().booking.slots;
+    await asst.triggerAction('book_pick_slot', contestedSlot.id);
+    const competingResponse = await fetch(baseUrl + '/api/appointments', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({slot_id: contestedSlot.id}),
+    });
+    assert.equal(competingResponse.status, 201);
+
+    let finishExpertRefresh;
+    const expertRefresh = new Promise(resolve => { finishExpertRefresh = resolve; });
+    ctx.MedicalWorkspace.syncAfterBooking = () => expertRefresh;
+    const conflict = asst.triggerAction('book_confirm_yes');
+    let reconfirmation;
+    try {
+        for (let attempt = 0; attempt < 200 && asst.getState().mode !== 'book_choose_slot'; attempt++) {
+            await new Promise(resolve => setTimeout(resolve, 10));
+        }
+        assert.equal(asst.getState().mode, 'book_choose_slot');
+        assert.equal(asst.getState().booking.slots.some(slot => slot.id === contestedSlot.id), false);
+        await asst.triggerAction('book_pick_slot', replacementSlot.id);
+        assert.equal(bookingPosts, 2);
+
+        bookingGate = new Promise(resolve => { releaseBooking = resolve; });
+        reconfirmation = asst.triggerAction('book_confirm_yes');
+        assert.equal(bookingPosts, 3);
+        assert.equal(byIdMap.assistantResetBtn.disabled, true);
+        finishExpertRefresh();
+        await conflict;
+        assert.equal(byIdMap.assistantResetBtn.disabled, true, 'Old slot refresh unlocked the newer write');
+        await asst.triggerAction('book_confirm_no');
+        asst.reset();
+        assert.equal(asst.getState().mode, 'book_confirm');
+    } finally {
+        finishExpertRefresh();
+        releaseBooking();
+        await Promise.all([conflict, reconfirmation]);
+    }
+    assert.equal(bookingPosts, 3);
+    assert.equal(asst.getState().mode, 'book_done');
+    assert.equal(asst.getState().booking.lastAppointment.slot_id, replacementSlot.id);
+
     byIdMap.assistantInput.value = 'Bản nháp';
     asst.reset();
     assert.equal(byIdMap.assistantInput.value, '');
@@ -1235,7 +1280,7 @@ vm.runInContext(fs.readFileSync(asstPath, 'utf8'), ctx);
         )
         self.assertEqual(result.returncode, 0, f"STDOUT:\n{result.stdout}\nSTDERR:\n{result.stderr}")
         self.assertEqual(result.stderr, "")
-        self.assertEqual(self._count_table("appointments"), appts_before + 1)
+        self.assertEqual(self._count_table("appointments"), appts_before + 3)
 
 
 if __name__ == "__main__":

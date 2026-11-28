@@ -1326,6 +1326,7 @@
         const formattedSlot = ws().formatVietnamSlotTime(targetSlot.starts_at);
 
         const sid = state.sessionId;
+        let ownsBusy = true;
         setBusy(true, {writing: true});
         try {
             const appointment = await ws().fetchJson("/api/appointments", {
@@ -1362,6 +1363,8 @@
                 const detail = error.status === 409
                     ? "Khung giờ " + formattedSlot.fullLabel + " với " + targetExpert.name + " vừa có người khác đặt (409)."
                     : "Khung giờ đã chọn không còn tồn tại (404).";
+                // The assistant's slot refresh now owns the busy state while both views reload.
+                ownsBusy = false;
                 await Promise.all([
                     loadSlotsForAssistant(targetExpert, {afterConflict: true, conflictDetail: detail}),
                     ws().syncAfterBooking?.({expertId: targetExpert.id}).catch(() => {}),
@@ -1380,7 +1383,7 @@
             ]);
             updateContextSidebar();
         } finally {
-            if (sid === state.sessionId) setBusy(false);
+            if (ownsBusy && sid === state.sessionId) setBusy(false);
         }
     }
 
