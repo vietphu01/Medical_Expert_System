@@ -9,7 +9,7 @@
 | Dữ liệu và thư viện cho V2 | **V2-01 đã đạt (`41e995e`).** Đã ghim `pandas==3.1.1` và `matplotlib==3.11.2` cùng dependency vào `requirements.txt` (19 gói). Đã đối chiếu SHA-256 nguồn Cleveland và Pima ngoài repo khớp `t03`/`t04` và xuất bảng nhãn, missing trên train trước điền thiếu | [Summary JSON](artifacts/v2_train_summary.json) · [Bảng nhãn](artifacts/v2_train_labels.csv) · [Bảng missing](artifacts/v2_train_missing.csv) · [Hồ sơ nguồn](../tasks/T03_DATA_SOURCES.md) |
 | Thực nghiệm Cleveland V2 | **V2-04 đã đạt (`abfd2e8`).** Chạy trên đúng 242 ID train, 5 fold seed 42, Gaussian NB (không chạm holdout T10). Mốc A khớp T06 (`0,5868 ± 0,0263`, lệch `0,0`). B (`+thalach`) đạt `0,6164 ± 0,0768` (`ΔF1 = +0,0296`, `4W/1L/0T`, fold 5 giảm `-0,0836`, FP `38→38`, FN `49→44`). Kết luận: cải thiện trung bình nhưng dao động fold tăng mạnh và `thalach` cần nghiệm pháp gắng sức → chưa đưa vào luồng suy luận khi chưa đánh giá độc lập | [Script A/B](../../scripts/v2_cleveland_ab.py) · [Bảng 5 fold](artifacts/v2_cleveland_ab_folds.csv) · [Tóm tắt JSON](artifacts/v2_cleveland_ab_summary.json) · [Giao thức](SPEC.md#thực-nghiệm-cleveland) |
 | Trang giới thiệu, kiến thức, đồ thị và đặt lịch | **V2-02 (`5a184ea`), V2-03 (`dd281ad`), V2-05 (`b695544`) đạt; V2-06 (`4e7d68e`) đạt phần kỹ thuật tích hợp E2E.** Toàn bộ luồng ngày 3 chạy thông từ Trang chủ → Kiến thức → Suy luận 4 nhóm → Thực nghiệm 3 đồ thị → Đặt lịch 201/409 + khởi động lại Flask trên DB tạm (`111/111` test, 94 liên kết nội bộ hợp lệ). Còn mở 2 hạng mục con người của V2-06 (tập đổi vai 5–7 phút và ghi giờ thực tế) | [Kiểm thử E2E](../../tests/test_v2_integration_e2e.py) · [Kịch bản demo](DEMO_SCRIPT.md) · [Phiếu nghiệm thu](REVIEW.md) |
-| Trợ lý hội thoại | **V2-07 đạt phần kỹ thuật (`ab3f9c4`).** Trợ lý tiếng Việt dùng chung API suy luận và đặt lịch. Đã kiểm tra hai luồng trên DB tạm. | Partner kiểm tra độc lập và hai thành viên tập lại. [Kịch bản V2-07](DEMO_SCRIPT.md#8-lượt-tập-có-trợ-lý-ngày-4) · [Phiếu nghiệm thu](REVIEW.md) |
+| Trợ lý hội thoại | **V2-07 đạt phần kỹ thuật khi kiểm lại ngày 28/11.** Đã sửa lỗi lượt tải lại giờ cũ mở khóa một lượt xác nhận mới (`cc3dcd6`). | Partner chạy lại hai luồng trên DB tạm và ghi kết quả. Hai thành viên tập demo có trợ lý. [Bằng chứng kiểm lại](#kiểm-lại-v2-07) · [Phiếu nghiệm thu](REVIEW.md) |
 
 ## Nhân lực và quyết định
 
@@ -33,5 +33,54 @@
 | 27/11, V2-06 (phần kỹ thuật) tại `4e7d68e` | Chạy `MEDICAL_HISTORY_DB=<tmp> .venv/bin/python -B -m unittest discover -s tests -q` (`111/111` pass + 5/5 fallback không có `t06`), kiểm tra 94 liên kết nội bộ trong `docs/v2/*.md` (`0` hỏng), `node --check`, `git diff --check`, và Chrome headless CDP trọn luồng ngày 3 (1280px sáng/tối/`Xem toàn trang` + 390px tất cả 6 view, chạy đúng đoạn đua 201/409 trong [DEMO_SCRIPT](DEMO_SCRIPT.md), khởi động lại Flask giữ mã hẹn và 4 dòng `history`, 0 lỗi console nhờ favicon SVG nội tuyến). [Test E2E](../../tests/test_v2_integration_e2e.py) · [Kịch bản demo](DEMO_SCRIPT.md) | **Đạt phần kỹ thuật tích hợp** (`111/111` test, `0` lỗi console/HTTP). **Giữ mở phần con người của V2-06:** hai sinh viên tự tập demo đổi vai 5–7 phút và ghi giờ công thực tế theo mục 7 của [DEMO_SCRIPT](DEMO_SCRIPT.md) | Triển khai V2-07 (trợ lý hội thoại có hướng dẫn tiếng Việt, dùng chung API suy luận & đặt lịch) |
 | 27/11, V2-07 (phần kỹ thuật) tại `ab3f9c4` | Chạy `MEDICAL_HISTORY_DB=<tmp> .venv/bin/python -B -m unittest discover -s tests -q`, `node --check` cho hai tệp JavaScript và chạy thử Chrome headless 1280px/390px với SQLite tạm. [Kiểm thử trợ lý](../../tests/test_v2_assistant.py) · [Kịch bản demo](DEMO_SCRIPT.md#8-lượt-tập-có-trợ-lý-ngày-4) | **115/115 đạt.** Ca 5 trùng toàn bộ trace với form, mở chi tiết giữ nguyên số dòng lịch sử. Xác nhận rõ tạo một lịch, câu hỏi và đổi ý tạo 0 lịch. 409 tải lại giờ và yêu cầu xác nhận mới. Mã vẫn tra được sau khi khởi động lại Flask. Lượt thử có 3 dòng suy luận và 3 lịch gồm 2 lịch qua trợ lý và 1 lịch do yêu cầu cạnh tranh. | Partner kiểm tra độc lập và tập demo có trợ lý. V2-06 còn chờ lượt tập đổi vai và giờ công thực tế. |
 | 27/11, kiểm tra bản bàn giao `027ad69` | Giải nén `git archive 027ad69` vào thư mục tạm, chạy lại toàn bộ kiểm thử và chạy Chrome 1280px/390px từ bản này. Dùng `MEDICAL_MODEL_RUN` trỏ tới artifact T06 cục bộ cho lượt Chrome. | **115/115 đạt** khi bản sao dùng fixture cho các bài thử cần mô hình. Lượt Chrome với T06 đạt cả suy luận, đặt lịch và tra mã sau khi khởi động lại. | [Chuẩn bị artifact trên máy demo](DEMO_SCRIPT.md#1-chuẩn-bị-trước-khi-trình-bày-chỉ-dùng-db-tạm) |
+| 28/11, kiểm lại V2-07 tại `cc3dcd6` | Chạy hồi quy với lần tải giờ của màn Chuyên gia trả chậm sau 409, chạy bộ test và đối chiếu hai luồng trên Chrome. [Lệnh và kết quả từng bước](#kiểm-lại-v2-07) | **115/115 đạt.** Chrome 1280×900 và 390×844 cùng cho trace ca 5 khớp form, đúng số lịch qua các bước 201/409 và tra lại mã sau khởi động. | Partner tự kiểm và ghi phiếu nghiệm thu. Hai thành viên tập lượt demo ngày 4. [Kịch bản V2-07](DEMO_SCRIPT.md#8-lượt-tập-có-trợ-lý-ngày-4) |
 
 Mỗi task hoàn thành thêm một dòng với mã task, commit, lệnh đã chạy, kết quả và đường dẫn bằng chứng. Ghi số giờ thực tế khi tổng kết ngày. Bất kỳ kết quả V2 nào bị mất hiệu lực cần được ghi ở đây cùng lý do và các bảng hoặc hình bị ảnh hưởng trước khi sửa.
+
+## Kiểm lại V2-07
+
+Ngày 28/11/2026, mỗi lượt Chrome 157 headless qua DevTools dùng một SQLite tạm mới và mô hình tại `results/t06-cv-seed42`. Hai lượt thực hiện trực tiếp trên form, giao diện trợ lý và giao diện tra mã. Đối chiếu phản hồi HTTP và đếm bản ghi sau từng thao tác theo [kịch bản ngày 4](DEMO_SCRIPT.md#8-lượt-tập-có-trợ-lý-ngày-4).
+
+| Kiểm tra | Kết quả ở cả 1280×900 và 390×844 |
+|---|---|
+| Pima ca 5 trên form và trợ lý | Hai phản hồi 200 có cùng toàn bộ `trace`, gồm luật `PIMA_TARGET_01` và điểm ML 14,3%, luật 5,0%, kết hợp 18,6%. Sau khi mở chi tiết từ trợ lý, `history` vẫn có 2 bản ghi. |
+| Nhập sai và trường chưa biết | Tuổi `45,5` và cholesterol `900` đều được hỏi lại, mỗi lần phát sinh 0 request suy luận và 0 dòng `history`. Tuổi sửa thành `45` và BMI từ `25` thành `26` trước khi chạy. Chọn **Chưa biết** ở ca Tim mạch gửi `chol: null`. Chi tiết hiện fact luật **Chưa biết**, còn ML dùng trung vị train và cho điểm 55,4%. |
+| Kiến thức trong trợ lý | Câu hỏi về glucose OGTT mở được liên kết tới phần nhận biết tên phép đo. |
+| Hỏi cách xác nhận, đổi ý, xác nhận | Câu hỏi và **Đổi ý / Hủy** phát sinh 0 POST đặt lịch, giờ vẫn chọn được và DB có 0 lịch. Xác nhận giờ đó trả 201, tạo đúng 1 bản ghi. |
+| Cạnh tranh cùng giờ | Hai yêu cầu đồng thời nhận một 201 và một 409, đưa tổng số lịch lên 2. Trợ lý xác nhận giờ vừa bị lấy nhận 409, bỏ giờ đó khỏi danh sách. Sau khi chọn giờ khác, số lịch vẫn là 2. Xác nhận giờ mới trả 201, đưa tổng lên 3. |
+| Khởi động lại Flask | Tra mã đầu tiên qua trợ lý trả 200 trên cùng DB tạm. Cuối lượt có 3 bản ghi `history`, 3 bản ghi `appointments` và 0 ngoại lệ JavaScript trên trang. |
+
+Kiểm thử hồi quy trì hoãn đồng bộ màn Chuyên gia sau 409 cho đến khi lượt xác nhận giờ mới đang chờ. Bản cũ mở khóa nhầm nút **Cuộc thoại mới**. Bản sửa giữ nút này và thao tác **Đổi ý / Hủy** bị khóa cho đến khi lượt xác nhận mới xử lý xong. Test thất bại trước bản sửa và đạt sau bản sửa. [Kiểm thử trợ lý](../../tests/test_v2_assistant.py) · [Kiểm thử cạnh tranh và khởi động lại](../../tests/test_v2_appointments.py)
+
+Chạy từ gốc repo để tái kiểm bộ test và mở Flask với một DB riêng cho trình duyệt.
+
+```bash
+audit_dir=$(mktemp -d)
+MEDICAL_HISTORY_DB="$audit_dir/test.sqlite" TMPDIR="$audit_dir" \
+  .venv/bin/python -B -m unittest discover -s tests -p test_v2_assistant.py -k requires_explicit_confirmation -v
+MEDICAL_HISTORY_DB="$audit_dir/test.sqlite" TMPDIR="$audit_dir" \
+  .venv/bin/python -B -m unittest discover -s tests -q
+node --check medical_expert/web/static/assistant.js
+node --check medical_expert/web/static/workspace.js
+git diff --check
+
+printf '%s\n' "$audit_dir/demo.sqlite"
+MEDICAL_HISTORY_DB="$audit_dir/demo.sqlite" MEDICAL_MODEL_RUN=results/t06-cv-seed42 \
+  .venv/bin/python -B -m flask --app app run --host 127.0.0.1 --port 0
+```
+
+Mở URL loopback Flask in ra. Dùng URL đó cho `DEMO_URL` khi chạy lệnh cạnh tranh ở mục 5 của kịch bản. Trong terminal thứ hai, thay giá trị `DEMO_DB` bằng đường dẫn SQLite vừa in để kiểm đếm trên DB đang chạy.
+
+```bash
+DEMO_DB=/duong/dan/den/demo.sqlite .venv/bin/python -B - <<'PY'
+import os
+import sqlite3
+from pathlib import Path
+
+path = Path(os.environ["DEMO_DB"]).resolve()
+with sqlite3.connect(path.as_uri() + "?mode=ro", uri=True) as db:
+    for table in ("history", "appointments"):
+        count = db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+        print(table, count)
+PY
+```

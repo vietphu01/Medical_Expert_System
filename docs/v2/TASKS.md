@@ -1,6 +1,6 @@
 # Công việc giai đoạn 2
 
-Mốc nộp chính là cuối ngày 3. Bạn phụ trách sản phẩm và hệ chuyên gia, partner phụ trách học máy. Các mã cùng ngày có thể làm song song theo cột phụ thuộc. Mỗi dấu kiểm ứng với kết quả đã chạy và được người còn lại kiểm tra. Đọc [đặc tả](SPEC.md), đối chiếu [phiếu nghiệm thu](REVIEW.md) rồi ghi commit, lệnh, kết quả và bước tiếp vào [trạng thái](STATUS.md).
+Mốc nộp chính là cuối ngày 3. Bạn phụ trách sản phẩm và hệ chuyên gia, partner phụ trách học máy. Các mã cùng ngày có thể làm song song theo cột phụ thuộc. Đánh dấu hoàn thành ở cấp mã task sau khi đã chạy và được người còn lại kiểm tra. Đọc [đặc tả](SPEC.md), đối chiếu [phiếu nghiệm thu](REVIEW.md) rồi ghi commit, lệnh, kết quả và bước tiếp vào [trạng thái](STATUS.md).
 
 ## Chốt trước triển khai
 
@@ -31,5 +31,6 @@ Mốc nộp chính là cuối ngày 3. Bạn phụ trách sản phẩm và hệ 
 ## Phần thêm ngày 4
 
 - [ ] **V2-07 · Bạn triển khai, partner kiểm tra · Trợ lý có hướng dẫn.** Bắt đầu sau khi luồng suy luận và đặt lịch trực tiếp đạt kiểm tra ngày 3. Nhập ca 5 qua trợ lý cho cùng trace với form. Chọn chưa biết hoặc sửa được chỉ số, hỏi lại khi nhập lỗi. Tra lịch, đổi ý trước xác nhận, xác nhận đặt, rồi thử tình huống giờ vừa bị lấy. Đối chiếu số lịch được ghi và tập lại demo có trợ lý.
-  - [x] Hoàn tất phần kỹ thuật tại `ab3f9c4`. Đạt 115 kiểm thử và chạy thử giao diện trên Chrome 1280px và 390px với SQLite tạm. [Bằng chứng](STATUS.md)
-  - [ ] Partner kiểm tra độc lập và hai thành viên tập lại [lượt demo có trợ lý](DEMO_SCRIPT.md#8-lượt-tập-có-trợ-lý-ngày-4).
+  - [x] Hoàn tất phần kỹ thuật. Kiểm lại ngày 28/11 sau bản sửa `cc3dcd6`. Đạt 115 kiểm thử và hai lượt Chrome với SQLite tạm. [Bằng chứng](STATUS.md#kiểm-lại-v2-07)
+  - [ ] Partner tự chạy lại ca 5 trên form và trợ lý, kiểm trường chưa biết và sửa lỗi nhập, rồi đối chiếu số lịch khi đổi ý, xác nhận và gặp 409 trên SQLite tạm. Ghi kết quả vào [phiếu nghiệm thu](REVIEW.md) và [trạng thái](STATUS.md).
+  - [ ] Hai thành viên tập lại [lượt demo có trợ lý](DEMO_SCRIPT.md#8-lượt-tập-có-trợ-lý-ngày-4).
