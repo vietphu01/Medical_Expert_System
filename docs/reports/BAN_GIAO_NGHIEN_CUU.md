@@ -1,4 +1,4 @@
-# Bàn giao Antigravity — Chọn ba chỉ số đầu vào và đánh giá giá trị của luật chuyên gia
+# Kết quả bàn giao — Chọn ba chỉ số đầu vào và đánh giá giá trị của luật chuyên gia
 
 **Bắt đầu với biểu mẫu tiểu đường Pima.** Khi người dùng chỉ nhập ba chỉ số, giữ glucose hay thay bằng insulin sẽ giúp dự đoán nhãn tốt hơn? Bao nhiêu hồ sơ thực sự có đủ ba giá trị? Sau Pima, mở rộng phép chọn biến sang ILPD, Cleveland và CKD, khảo sát PCA trên cả bốn bộ, rồi so sánh ML với ML kết hợp luật trên Cleveland và Pima.
 
